@@ -137,7 +137,6 @@ public class UserServiceImpl implements UserService {
             successor.setRole(Role.ADMIN);
 
         }
-
         String token = UUID.randomUUID().toString();
 
         target.setUsername("deleted-" + token);
@@ -176,6 +175,4 @@ public class UserServiceImpl implements UserService {
         }
 
     }
-
-
 }
