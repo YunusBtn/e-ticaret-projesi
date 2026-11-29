@@ -92,7 +92,6 @@
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
-        <!-- Boot 4.1 ile uyumlu seri (3.0.1 Boot 4.0 serisini hedefliyordu) -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
