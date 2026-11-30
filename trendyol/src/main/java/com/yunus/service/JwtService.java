@@ -63,11 +63,8 @@ public class JwtService {
                 .getPayload();
     }
 
-
     private SecretKey getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
-
-
 }
