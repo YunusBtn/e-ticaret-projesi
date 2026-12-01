@@ -8,7 +8,7 @@ import org.testcontainers.utility.DockerImageName;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgreTestcontainersConfig {
-    
+
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres(){
