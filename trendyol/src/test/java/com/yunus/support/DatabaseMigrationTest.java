@@ -35,18 +35,28 @@ class DatabaseMigrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Flyway V1–V5 boş veritabanına sorunsuz uygulandı")
     void flywayMigrationlariUygulandi() {
-        // flyway_schema_history: Flyway'in "hangi migration uygulandı" kayıt tablosu.
-        // success = true: migration hatasız tamamlandı.
+        // flyway_schema_history: Flyway'in kayıt tablosu. Yalnızca migration dosyalarını değil,
+        // Flyway şemayı KENDİSİ oluşturduysa bunu da "version 0, type SCHEMA" satırı olarak yazar
+        // (Testcontainers'ın veritabanı boş, trendyol şeması yok, Flyway onu oluşturuyor).
+        // Bu yüzden yalnızca type = 'SQL' satırlarını, yani bizim V1–V5 dosyalarımızı sayıyoruz.
         Integer basarili = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM trendyol.flyway_schema_history WHERE success = true", Integer.class);
+                "SELECT count(*) FROM trendyol.flyway_schema_history WHERE success = true AND type = 'SQL'",
+                Integer.class);
         assertThat(basarili).isEqualTo(5);
 
-        // En son uygulanan sürüm 5 mi?
+        // En son uygulanan migration'ın sürümü 5 mi? (Şema satırı "0" olduğu için sonucu değiştirmez,
+        // ama tutarlı olsun diye aynı filtreyi kullanıyoruz.)
         String sonSurum = jdbcTemplate.queryForObject(
-                "SELECT max(version::int)::text FROM trendyol.flyway_schema_history WHERE success = true", String.class);
+                "SELECT max(version::int)::text FROM trendyol.flyway_schema_history WHERE success = true AND type = 'SQL'",
+                String.class);
         assertThat(sonSurum).isEqualTo("5");
-    }
 
+        // Şemayı Flyway'in oluşturduğunu da açıkça doğruluyoruz: boş veritabanından başlandığının kanıtı.
+        Integer semaSatiri = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM trendyol.flyway_schema_history WHERE type = 'SCHEMA'",
+                Integer.class);
+        assertThat(semaSatiri).isEqualTo(1);
+    }
     @Test
     @DisplayName("Hibernate şema doğrulaması geçti ve AdminDataInitializer ilk yöneticiyi oluşturdu")
     void adminOlusturuldu() {
