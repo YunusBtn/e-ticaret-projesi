@@ -1,6 +1,6 @@
 # Modül 02 — Veritabanı ve Flyway
 
-**Derinlik:** orta. SQL'i satır satır değil, **tablo ve karar** bazında anlatıyorum; asıl vurgu "neden böyle" ve "bozulursa ne olur".
+**Derinlik:** orta. SQL satır satır değil, **tablo ve karar** bazında ele alınmıştır; asıl vurgu "neden böyle" ve "bozulursa ne olur" sorularındadır.
 **Dosyalar:** `src/main/resources/db/migration/V1__baslangic_semasi.sql`, `V2__created_at_duzelt.sql`, `V3__updated_at_ekle.sql`, `V4__soft_delete_kolonlari.sql`, `V5__refresh_tokens.sql`; ilgili ayarlar `application.properties:3,15-18`; `enums/PaymentMethod.java` (CHECK doğrulaması için).
 
 ---
@@ -23,8 +23,8 @@ Bu projede şemayı (tabloları) **Hibernate değil Flyway** kurar. Hibernate ya
 - **Gerçek hayatta:** Flyway ve Liquibase, Java dünyasında yaygın iki araçtır; neredeyse her kurumsal Spring projesinde biri bulunur.
 
 ### 2.2 Değiştirilemezlik (immutability) ve checksum
-- Flyway her uygulanmış migration'ın **checksum**'unu (dosya parmak izi) `flyway_schema_history`'ye kaydeder. Uygulanmış bir dosyayı sonradan **bir boşluk bile** değiştirsen, bir sonraki açılışta checksum uyuşmaz ve Flyway **açılışı durdurur** (`Migration checksum mismatch` türü hata).
-- **Kural:** Uygulanmış migration'a **asla dokunma**; düzeltme gerekiyorsa **yeni** bir migration yaz.
+- Flyway her uygulanmış migration'ın **checksum**'unu (dosya parmak izi) `flyway_schema_history`'ye kaydeder. Uygulanmış bir dosyayı sonradan **bir boşluk bile** değiştirirseniz, bir sonraki açılışta checksum uyuşmaz ve Flyway **açılışı durdurur** (`Migration checksum mismatch` türü hata).
+- **Kural:** Uygulanmış migration'a **asla dokunulmamalı**; düzeltme gerekiyorsa **yeni** bir migration yazılmalıdır.
 - **Projedeki canlı örnek:** V1'de kolon adı yanlış yazılmış: `creadet_at` (`V1:23` ve `:71`). V1'i düzeltmek yerine **V2** ile `RENAME COLUMN` yapılmış (`V2:1-2`). Bu doğru yaklaşım; V1 hatası tarihçede kalır ama güvenlidir.
 
 ### 2.3 `ddl-auto=validate` ile Flyway'in işbölümü
@@ -35,7 +35,7 @@ Bu projede şemayı (tabloları) **Hibernate değil Flyway** kurar. Hibernate ya
 
 Boot, Flyway'i Hibernate'ten **önce** çalıştırır (aksi halde `validate` boş veritabanını görüp çökerdi) ⚠️ doğrulanmalı (Boot 4 iç ayrıntısı). Pratikte kanıtı: `DatabaseMigrationTest` boş bir PG 18'de bağlamı sorunsuz açıyor (Bölüm 8).
 
-**Önemli sınır:** `validate` **her şeyi** denetlemez. Tablo/kolon adı ve tür uyumunu bakar; ama **CHECK kısıtlarını, kolonun NULL olup olamayacağını, indeksleri denetlemez.** Bu sınırın bedelini PayTR örneğinde göreceksin (Bölüm 6).
+**Önemli sınır:** `validate` **her şeyi** denetlemez. Tablo/kolon adı ve tür uyumuna bakar; ama **CHECK kısıtlarını, kolonun NULL olup olamayacağını ve indeksleri denetlemez.** Bu sınırın önemi PayTR örneğinde görülmektedir (Bölüm 6).
 
 ### 2.4 Kısıtlar (constraints): veritabanının son savunma hattı
 | Kısıt | Ne yapar | Projede örnek |
@@ -83,10 +83,10 @@ users ──< orders ──< order_items >── products
 | `:50-62` | `payments` | `order_id` **UNIQUE** (`:58`) = bir siparişe en fazla bir ödeme; `amount NUMERIC(38,2)` (`:54`, bilinçli bırakıldı, aşağıda); `method` CHECK (`:59`); `status` CHECK (`:60`). |
 | `:64-76` | `notifications` | `message` 500 karakter; `is_read` BOOLEAN; `type` CHECK 6 değer (`:72-74`). |
 
-**Sütun adı kuralı:** Java'da `createdAt` yazarsın, tabloda `created_at` olur; Spring/Hibernate'in varsayılan isimlendirme stratejisi camelCase'i snake_case'e çevirir (bu yüzden `validate` bu sütunları bulabiliyor).
+**Sütun adı kuralı:** Java'da `createdAt` yazıldığında tabloda `created_at` olur; Spring/Hibernate'in varsayılan isimlendirme stratejisi camelCase'i snake_case'e çevirir (bu yüzden `validate` bu sütunları bulabilmektedir).
 
 ### 3.2 V2 — hata düzeltme (`V2:1-2`)
-İki `RENAME COLUMN`. Dersi 2.2'de anlattım: **eski migration'ı düzenleme, yenisini yaz.** Bozulursa: V1'i elle düzeltseydin mevcut veritabanlarında checksum hatası, yeni kurulumlarda farklı şema olurdu.
+İki `RENAME COLUMN`. Bölüm 2.2'deki kural gereği **eski migration düzenlenmez, yenisi yazılır.** V1 elle düzeltilseydi mevcut veritabanlarında checksum hatası, yeni kurulumlarda ise farklı şema oluşurdu.
 
 ### 3.3 V3 — `updated_at` ekleme (`V3:1-15`)
 Her tablo için aynı üçlü kalıp:
@@ -95,7 +95,7 @@ Her tablo için aynı üçlü kalıp:
 3. `ALTER COLUMN ... SET NOT NULL` → artık güvenle zorunlu yap (`V3:3`)
 
 **Neden tek adımda `ADD COLUMN ... NOT NULL` değil?** Tabloda zaten satırlar varsa yeni NOT NULL kolonun mevcut satırlarda değeri olmaz → hata. Bu üç adım, veri olan canlı tablolarda sütun eklemenin standart güvenli yoludur. `COALESCE(created_at, now())`: `created_at` boşsa (V1'de nullable) şimdiki zamanı kullan.
-**Not:** `users, products, orders, notifications` var; `order_items` ve `payments` yok. Çünkü ilgili entity'ler `BaseEntity`'den türemiyor (Modül 03'te kontrol edeceğiz).
+**Not:** `users, products, orders, notifications` var; `order_items` ve `payments` yok. Çünkü ilgili entity'ler `BaseEntity`'den türemiyor (Modül 03'te incelenir).
 
 ### 3.4 V4 — soft delete (`V4:1-2`)
 `users` ve `products`'a `deleted_at TIMESTAMP(6)` (NULL = aktif, dolu = silinmiş). Kayıt fiziksel silinmez; siparişler geçmişte o kullanıcıya/ürüne bağlı kalabilir (FK bozulmaz).
@@ -142,9 +142,9 @@ Uygulama açılır
 
 ## 6. Güvenlik ve riskler
 
-### 6.1 PayTR doğrulaması (isteğin 4. maddesi) ✅
+### 6.1 PayTR doğrulaması ✅
 
-Sen `PayTR` değerini `PaymentMethod` enum'undan kaldırmışsın. Kontrol sonuçları:
+`PayTR` değeri `PaymentMethod` enum'undan kaldırılmıştır. Kontrol sonuçları:
 
 | Kontrol | Sonuç |
 |---|---|
@@ -159,19 +159,19 @@ Sen `PayTR` değerini `PaymentMethod` enum'undan kaldırmışsın. Kontrol sonu�
 **Küçük not:** `PaymentServiceImplTest.java:58` `values()[0]`'a dayanıyor; enum sırası değişirse test farklı bir değerle koşar. Hata değil, kırılgan olma ihtimali (öneri: açık değer `PaymentMethod.CREDIT_CARD`).
 
 **Neden bu önemliydi (ders):** `validate` CHECK kısıtını denetlemediği için enum'a `PayTR` eklense uygulama **sorunsuz açılırdı**; ancak PayTR ile ilk ödeme insert'inde veritabanı `payments_method_check` ihlaliyle reddederdi (çalışma zamanında, kullanıcı karşısında hata). Kural: **enum'a değer eklemek = Flyway'e yeni migration yazmak** (eski CHECK'i `DROP CONSTRAINT` + yenisini `ADD CONSTRAINT`).
-*(Tahmin: `users_role_check`, `payments_method_check` gibi adlar Hibernate'in enum için ürettiği kısıt adlarına benziyor; V1 muhtemelen Hibernate'in ürettiği şemadan çıkarıldı. Bunu dosyalardan kanıtlayamam.)*
+*(Tahmin: `users_role_check`, `payments_method_check` gibi adlar Hibernate'in enum için ürettiği kısıt adlarına benzemektedir; V1 büyük olasılıkla Hibernate'in ürettiği şemadan çıkarılmıştır. Bu durum mevcut dosyalardan kesin olarak kanıtlanamaz.)*
 
 ### 6.2 Diğer gözlemler
 
 | # | Gözlem | Durum | Öneri |
 |---|---|---|---|
-| 1 | **FK kolonlarında indeks yok:** `orders.user_id` (`V1:29`), `order_items.order_id/product_id` (`V1:42-43`), `notifications.user_id` (`V1:67`). `findByUserId` (sipariş/bildirim listeleri) bu kolonlara göre filtreler. PG FK için indeks açmaz. | Bilinçli bir erteleme olarak listende yok → öneri. | Veri büyüyünce V6'da bu kolonlara indeks ekle. Şimdilik küçük veride fark edilmez. |
-| 2 | **`created_at` NULL olabilir** (`users:9`, `orders:33`) ama entity tarafında `nullable=false` (`BaseEntity.java:21`). `validate` NULL'luluğu denetlemediği için fark edilmiyor. | Düşük risk: Auditing hep dolduruyor. | Bir V6'da `NOT NULL` yap (V3'teki gibi önce doldur, sonra zorunlu kıl). |
-| 3 | **Veri bütünlüğü kısıtları eksik:** `price >= 0`, `stock_quantity >= 0`, `quantity > 0` için CHECK yok. Negatif stok yalnızca kodda engelleniyor (`ProductServiceImpl.java:93`); bu da `updateProduct`'taki "stok kör yazımı" erteleme kalemiyle birleşince DB tarafında koruma olmaması anlamına gelir. | Öneri. (Kör yazım ertelemen bilinçli.) | `CHECK (stock_quantity >= 0)` gibi kısıtlar savunmayı katlar. |
-| 4 | `payments.amount NUMERIC(38,2)` diğer para alanlarından (10,2) farklı (`V1:54`). | **Bilinçli bırakıldı** (listende var). Risk: yanlışlıkla 10 basamaktan büyük tutar ödeme tablosuna girebilir ama siparişe zaten sığmaz; pratik risk düşük. | Bir fazda (10,2)'ye çek. |
-| 5 | **`refresh_tokens` temizlenmiyor:** kullanılmış/iptal/süresi dolmuş satırlar silinmiyor; gördüğüm kodda zamanlanmış temizlik işi de yok (`@Scheduled` aramadım, tüm `main` dosyalarını okuduğum kadarıyla görmedim) ⚠️ doğrulanmalı. | Öneri. | Periyodik silme (örn. `expires_at` geçmişi) planla. |
+| 1 | **FK kolonlarında indeks yok:** `orders.user_id` (`V1:29`), `order_items.order_id/product_id` (`V1:42-43`), `notifications.user_id` (`V1:67`). `findByUserId` (sipariş/bildirim listeleri) bu kolonlara göre filtreler. PG FK için indeks açmaz. | Öneri (bilinçli erteleme kapsamında değil). | Veri büyüyünce V6'da bu kolonlara indeks eklenebilir. Şimdilik küçük veride fark edilmez. |
+| 2 | **`created_at` NULL olabilir** (`users:9`, `orders:33`) ama entity tarafında `nullable=false` (`BaseEntity.java:21`). `validate` NULL'luluğu denetlemediği için fark edilmiyor. | Düşük risk: Auditing hep dolduruyor. | Bir V6'da `NOT NULL` yapılabilir (V3'teki gibi önce doldurup sonra zorunlu kılarak). |
+| 3 | **Veri bütünlüğü kısıtları eksik:** `price >= 0`, `stock_quantity >= 0`, `quantity > 0` için CHECK yok. Negatif stok yalnızca kodda engelleniyor (`ProductServiceImpl.java:93`); bu da `updateProduct`'taki "stok kör yazımı" ertelemesiyle birleşince DB tarafında koruma olmaması anlamına gelir. | Öneri (stok kör yazımı bilinçli ertelenmiştir). | `CHECK (stock_quantity >= 0)` gibi kısıtlar savunmayı katlar. |
+| 4 | `payments.amount NUMERIC(38,2)` diğer para alanlarından (10,2) farklı (`V1:54`). | **Bilinçli bırakıldı.** Risk: yanlışlıkla 10 basamaktan büyük tutar ödeme tablosuna girebilir ama siparişe zaten sığmaz; pratik risk düşük. | İlerleyen bir fazda (10,2)'ye çekilebilir. |
+| 5 | **`refresh_tokens` temizlenmiyor:** kullanılmış/iptal/süresi dolmuş satırlar silinmiyor; `main` kaynak kodunda zamanlanmış bir temizlik işi de görülmedi (`@Scheduled` bulunamadı) ⚠️ doğrulanmalı. | Öneri. | Periyodik silme (örn. `expires_at` geçmişi) planlanmalıdır. |
 | 6 | **ON DELETE kuralı yok:** FK'lar varsayılan (`NO ACTION`). Kullanıcı gerçek silinirse bağlı kayıtlar engeller. | Zaten soft delete kullanıldığı için sorun değil; kasıtlı tutarlı. | — |
-| 7 | **Tek yönlü migration:** geri alma yok. | Normal (roll-forward). | Büyük bir değişiklikten önce yedek al. |
+| 7 | **Tek yönlü migration:** geri alma yok. | Normal (roll-forward). | Büyük bir değişiklikten önce yedek alınmalıdır. |
 | 8 | V3 `UPDATE` ifadeleri `payments`/`order_items`'ı kapsamıyor. | Entity'ler `BaseEntity` kullanmıyor → tutarlı. | — |
 
 ---
@@ -200,7 +200,7 @@ Sen `PayTR` değerini `PaymentMethod` enum'undan kaldırmışsın. Kontrol sonu�
 - V3'ün `UPDATE` yolu **dolu tabloda** çalışır mı? (Test boş DB'ye uyguluyor; veri taşıma yolu sınanmıyor.)
 - Enum ↔ CHECK uyumu (6.1) otomatik denetlenmiyor; bir enum değeri eklenince bunu yakalayan test yok. (Ödeme kaydı yazan bir entegrasyon testi bunu yakalardı.)
 - İndeksler ve performans.
-- Test `5` sayısını sabit yazıyor (`:37,43`): V6 eklendiğinde bu test **kırılır**; bilerek güncellemen gerekir. Bu bir kusur değil, "yeni migration geldi mi?" alarmıdır.
+- Test `5` sayısını sabit yazıyor (`:37,43`): V6 eklendiğinde bu test **kırılır**; bilerek güncellenmesi gerekir. Bu bir kusur değil, "yeni migration geldi mi?" alarmıdır.
 
 ---
 
@@ -221,22 +221,22 @@ Sen `PayTR` değerini `PaymentMethod` enum'undan kaldırmışsın. Kontrol sonu�
 
 ## 10. Kendini sına
 
-1. `V1`'deki `creadet_at` hatasını düzeltmek için neden `V1`'i değil `V2`'yi yazdık? Yoksa ne olurdu?
-2. `V3`'te neden önce kolon nullable eklenip sonra `NOT NULL` yapılıyor?
-3. `ddl-auto=validate` neyi denetler, neyi denetlemez? Bu projeden bir örnek ver.
+1. `V1`'deki `creadet_at` hatasını düzeltmek için neden `V1` değil `V2` yazılmıştır? Aksi halde ne olurdu?
+2. `V3`'te neden önce kolon nullable eklenip sonra `NOT NULL` yapılmaktadır?
+3. `ddl-auto=validate` neyi denetler, neyi denetlemez? Bu projeden bir örnek verin.
 4. `payments.order_id` üzerindeki UNIQUE kısıtı kod tarafındaki "ödeme var mı?" kontrolünden neden daha güçlüdür?
-5. `PaymentMethod` enum'una `PAYPAL` eklersen hangi dosyayı da yazman gerekir ve neden?
+5. `PaymentMethod` enum'una `PAYPAL` eklenirse hangi dosyanın da yazılması gerekir ve neden?
 
 ---
 
 ## 11. Alıştırma
 
-**Tahmin et, sonra dene — DİKKAT: ana geliştirme veritabanında değil, atılabilir bir veritabanında (örn. boş bir Docker PG) yap; deneyden sonra GERİ AL.**
+**Tahmin et, sonra dene — DİKKAT: ana geliştirme veritabanında değil, atılabilir bir veritabanında (örn. boş bir Docker PG) yapın; deneyden sonra değişiklikleri geri alın.**
 
-1. Uygulamayı bir kez çalıştır (V1–V5 uygulansın).
-2. `V2__created_at_duzelt.sql` dosyasının sonuna **bir boşluk veya yorum satırı** ekle, kaydet.
-3. **Önce yaz:** Uygulamayı yeniden başlatınca ne olacak? Hangi sınıf/mekanizma durduracak?
-4. Dene, hata mesajındaki "checksum" ifadesini ara. Sonra değişikliği **geri al** ve yeniden başlat; açıldığını gör.
+1. Uygulamayı bir kez çalıştırın (V1–V5 uygulansın).
+2. `V2__created_at_duzelt.sql` dosyasının sonuna **bir boşluk veya yorum satırı** ekleyip kaydedin.
+3. **Önce yazın:** Uygulama yeniden başlatıldığında ne olacak? Hangi sınıf/mekanizma durduracak?
+4. Deneyin, hata mesajındaki "checksum" ifadesini arayın. Sonra değişikliği **geri alıp** yeniden başlatın; açıldığını görün.
 
 Beklenen öğrenme: Flyway'in "tarihçeyi değiştirme" kuralını bizzat görmek.
 
@@ -244,25 +244,22 @@ Beklenen öğrenme: Flyway'in "tarihçeyi değiştirme" kuralını bizzat görme
 
 ## 12. Kendi cümlelerinle
 
-**4–5 cümleyle** anlat: *"Bu projede veritabanı şeması kim tarafından kuruluyor, Hibernate'in `validate` modu ne yapıyor ve bir tabloyu sonradan değiştirmem gerekirse nasıl ilerlerim?"*
+**4–5 cümleyle** özetleyin: *"Bu projede veritabanı şeması kim tarafından kuruluyor, Hibernate'in `validate` modu ne yapıyor ve bir tabloyu sonradan değiştirmek gerekirse nasıl ilerlenir?"*
 
 ---
 
 ## Cevaplar
 
-1. Uygulanmış migration'ın checksum'u `flyway_schema_history`'de kayıtlı; V1'i değiştirmek mevcut veritabanlarında checksum uyuşmazlığıyla açılışı durdururdu, yeni kurulumlarda ise farklı şema üretirdi. V2 yeni bir adım olarak `RENAME COLUMN` yapar (`V2:1-2`).
-2. Tabloda zaten satır varsa yeni `NOT NULL` kolonun mevcut satırlarda değeri olmaz ve komut hata verir. Önce nullable ekle, `UPDATE` ile doldur (`COALESCE(created_at, now())`, `V3:2`), sonra `NOT NULL` yap (`V3:3`).
+1. Uygulanmış migration'ın checksum'u `flyway_schema_history`'de kayıtlıdır; V1'i değiştirmek mevcut veritabanlarında checksum uyuşmazlığıyla açılışı durdururdu, yeni kurulumlarda ise farklı şema üretirdi. V2 yeni bir adım olarak `RENAME COLUMN` yapar (`V2:1-2`).
+2. Tabloda zaten satır varsa yeni `NOT NULL` kolonun mevcut satırlarda değeri olmaz ve komut hata verir. Önce nullable eklenir, `UPDATE` ile doldurulur (`COALESCE(created_at, now())`, `V3:2`), sonra `NOT NULL` yapılır (`V3:3`).
 3. Tablo/kolon adı ve tür uyumunu denetler. CHECK kısıtlarını, NULL'luluğu ve indeksleri denetlemez. Örnek: `created_at` DB'de nullable (`V1:9`), entity'de `nullable=false`; veya enum'a eklenen değerin CHECK'e eklenmemesi.
 4. İki istek aynı anda "ödeme yok" görüp ikisi de insert etmeye çalışabilir (yarış durumu). UNIQUE kısıtı DB düzeyinde atomiktir; ikinci insert'i her koşulda reddeder (`V1:58`).
 5. Yeni bir Flyway migration: `payments_method_check` kısıtını kaldırıp `PAYPAL`'lı hâliyle yeniden eklemek. Aksi halde `validate` geçer ama ilk PAYPAL ödemesinde insert CHECK ihlaliyle patlar.
 
 ---
 
-## Yunus'un "Kendi cümlelerinle" cevabı ve geri bildirim
+### Sık düşülen yanılgılar
 
-**Cevabın (özet):** Şemayı Flyway, bizim yazdığımız migration'lara göre kuruyor; Hibernate `validate` değişiklik yapmıyor, entity ile migration'lar eşleşiyor mu diye bakıyor, eşleşmezse uygulama çalışmıyor.
-
-**Değerlendirme: büyük ölçüde doğru ✅.** Küçük düzeltmeler:
-1. `validate`, entity'leri **migration dosyalarıyla değil, Flyway'in oluşturduğu gerçek veritabanı şemasıyla** karşılaştırır. Sonuç genelde aynıdır ama fark önemli: migration'lar uygulandıktan sonra bakılan şey *tablonun kendisidir*.
-2. `validate` yalnızca **tablo/kolon adı ve tür** uyumuna bakar; **CHECK kısıtı, NULL'luluk ve indeksi bakmaz** (PayTR örneği).
-3. Sorunun son kısmı eksik kaldı: *"Tabloyu sonradan değiştirmem gerekirse?"* → **yeni bir migration (V6…) yazarsın**; uygulanmış V1–V5'e asla dokunmazsın (checksum hatası). Veri olan tabloya zorunlu kolon ekleyeceksen V3'teki gibi: nullable ekle → doldur → `NOT NULL` yap.
+1. **`validate` neyle karşılaştırır?** Entity'leri migration SQL dosyalarıyla değil, **Flyway'in oluşturduğu gerçek veritabanı şemasıyla** karşılaştırır.
+2. **`validate` neyi kontrol etmez?** Yalnızca tablo/kolon adı ve tür uyumuna bakar; **CHECK kısıtı, NULL'luluk ve indeksi** denetlemez.
+3. **Sonradan şema değişikliği:** Uygulanmış V1–V5'e asla dokunulmaz (checksum hatası); **yeni bir migration (V6…)** yazılır. Veri olan tabloya zorunlu kolon eklenirken V3'teki kalıp (nullable ekle → doldur → `NOT NULL` yap) kullanılır.

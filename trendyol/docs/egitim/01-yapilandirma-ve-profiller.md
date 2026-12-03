@@ -1,8 +1,8 @@
 # Modül 01 — Yapılandırma ve Profiller
 
-**Derinlik:** basit modül → "ne işe yarar / neden var / dikkat noktası" seviyesi. Söz dizimi ezberlemene gerek yok.
+**Derinlik:** basit modül → "ne işe yarar / neden var / dikkat noktası" seviyesi. Söz dizimi ezberlemeye gerek yoktur.
 **Dosyalar:** `pom.xml`, `src/main/resources/application.properties`, `application-dev.properties`, `src/test/resources/application-test.properties`, `.env.example`, `TrendyolApplication.java`
-**Not:** `.env` açılmadı. `.env.example`'a dokunulmadı; içindeki `JWT_SECRET` değerini sen düzelteceğin için burada **hiç alıntılamıyorum**.
+**Not:** `.env` dosyası güvenlik gereği açılmamıştır; `.env.example` içindeki `JWT_SECRET` değeri de burada alıntılanmamaktadır.
 
 ---
 
@@ -23,11 +23,11 @@ Bu modül, uygulamanın **ayağa kalkmadan önce** ihtiyaç duyduğu her şeyi a
 ### 2.1 Maven, `pom.xml` ve "starter"
 - **Ne:** Maven, bağımlılıkları (kütüphaneleri) indiren ve projeyi derleyen araçtır. `pom.xml` onun tarif defteridir.
 - **Starter:** Bir işi yapmak için gereken kütüphane demetidir. Örn. `spring-boot-starter-data-jpa` tek satırla JPA + Hibernate + bağlantı havuzunu getirir.
-- **Olmasaydı:** Her kütüphaneyi ve uyumlu sürümünü elle bulup yazmak zorunda kalırdın; sürüm uyumsuzluğu (jar cehennemi) çıkardı.
+- **Olmasaydı:** Her kütüphaneyi ve uyumlu sürümünü elle bulup yazmak gerekirdi; sürüm uyumsuzluğu (jar cehennemi) çıkardı.
 
 ### 2.2 Parent POM ve sürüm yönetimi (BOM)
 - `spring-boot-starter-parent` 4.1.1 (`pom.xml:5-10`) yüzlerce kütüphanenin **birbiriyle uyumlu sürümlerini** önceden belirler. Bu yüzden çoğu bağımlılıkta `<version>` yazılmaz.
-- **Dikkat:** Sürüm yazılan bağımlılıklar Boot'un listesinde olmayanlardır: MapStruct (`:58`), springdoc 3.0.1 (`:98`), jjwt 0.12.6 (`:105-116`). Bunların Boot 4.1.1 ile uyumunu **sen** takip edersin. springdoc 3.0.1'in Boot 4 ile uyumu için ⚠️ doğrulanmalı (uygulama bu haliyle çalışıyorsa pratikte uyumlu demektir, ama resmi uyumluluk tablosuna bakmadım).
+- **Dikkat:** Sürüm yazılan bağımlılıklar Boot'un listesinde olmayanlardır: MapStruct (`:58`), springdoc 3.0.1 (`:98`), jjwt 0.12.6 (`:105-116`). Bunların Boot 4.1.1 ile uyumu geliştirici tarafından ayrıca takip edilmelidir. springdoc 3.0.1'in Boot 4 ile uyumu ⚠️ doğrulanmalı (uygulama bu haliyle çalışıyorsa pratikte uyumlu demektir, ancak resmi uyumluluk tablosu incelenmemiştir).
 
 ### 2.3 Scope (kapsam)
 | Scope | Anlamı | Projedeki örnek |
@@ -42,7 +42,7 @@ Bu modül, uygulamanın **ayağa kalkmadan önce** ihtiyaç duyduğu her şeyi a
 ### 2.4 Annotation processor (derleme zamanı kod üreticisi)
 - **Lombok** getter/setter/constructor üretir, **MapStruct** mapper sınıflarını üretir. İkisi de derleme sırasında çalışır (`pom.xml:171-191`).
 - **Neden `lombok-mapstruct-binding` var** (`:186-190`, yorum `:182-185`): ikisi aynı anda çalışırsa MapStruct, Lombok'un ürettiği getter'ları henüz göremeyebilir. Köprü sıralamayı garanti eder.
-- **Bozulursa:** Mapper'lar boş/`null` alanlar döndürür veya derleme hata verir. Hata mesajı kodunla değil, build ayarınla ilgili olur; bu yüzden "kodda hata yok ama alanlar null" görürsen buraya bak.
+- **Bozulursa:** Mapper'lar boş/`null` alanlar döndürür veya derleme hata verir. Hata mesajı kodla değil, build ayarıyla ilgili olur; bu yüzden "kodda hata yok ama alanlar null" durumunda buraya bakılmalıdır.
 - Test derlemesi için aynı üçlü ayrıca tekrarlanmış (`:201-219`). Gerekli, çünkü derleme ve test-derleme ayrı çalışır.
 
 ### 2.5 Property (ayar) ve `${...}` yer tutucu
@@ -57,17 +57,17 @@ Yüksek → düşük (Spring Boot dokümanındaki sıranın basitleştirilmiş h
 3. `application-{profil}.properties` (örn. `-dev`)
 4. `application.properties`
 
-Bu yüzden `SPRING_DATASOURCE_URL` ortam değişkeni, `application.properties:3`'teki `localhost` adresinin üstüne yazar. **Docker'da tam olarak bunu yapıyoruz** (`compose.yaml:33`). Ortam değişkenindeki `SPRING_DATASOURCE_URL`'in `spring.datasource.url`'e dönüşmesine "relaxed binding" denir.
+Bu yüzden `SPRING_DATASOURCE_URL` ortam değişkeni, `application.properties:3`'teki `localhost` adresinin üstüne yazar. **Docker'da tam olarak bu mekanizma kullanılır** (`compose.yaml:33`). Ortam değişkenindeki `SPRING_DATASOURCE_URL`'in `spring.datasource.url`'e dönüşmesine "relaxed binding" denir.
 
 ### 2.7 Profil (profile)
-- Aynı kodu farklı ortamlarda farklı ayarlarla çalıştırma yolu. `SPRING_PROFILES_ACTIVE=dev` dersen `application-dev.properties` da yüklenir ve çakışan anahtarları ezer.
+- Aynı kodu farklı ortamlarda farklı ayarlarla çalıştırma yolu. `SPRING_PROFILES_ACTIVE=dev` verildiğinde `application-dev.properties` da yüklenir ve çakışan anahtarları ezer.
 - `dev` profilinin yaptığı (`application-dev.properties:1-5`): test verisi üretimini açar (`app.seed.enabled=true`), SQL'i konsola basar (`show-sql`, `format_sql`), Swagger'ı açar.
-- Temel dosyada bunların hepsi **kapalı** (`application.properties:13,24,25`). Yani "güvenli varsayılan": hiçbir şey belirtmezsen üretim gibi davranır.
+- Temel dosyada bunların hepsi **kapalı** (`application.properties:13,24,25`). Yani "güvenli varsayılan": hiçbir şey belirtilmezse üretim gibi davranır.
 
 ### 2.8 Sır (secret) yönetimi
-- Şifre, JWT anahtarı gibi değerler **kod deposuna girmemeli**. Burada yaklaşım: değerler ortam değişkeninden gelir; `.env` yerelde tutulur ve git'e girmez (`.gitignore:36-39`: `.env` ve `.env.*` yasak, `!.env.example` istisna).
+- Şifre, JWT anahtarı gibi değerler **kod deposuna girmemelidir**. Bu projedeki yaklaşım: değerler ortam değişkeninden gelir; `.env` yerelde tutulur ve git'e girmez (`.gitignore:36-39`: `.env` ve `.env.*` yasak, `!.env.example` istisna).
 - `.env.example` = hangi değişkenlerin gerektiğini gösteren **sahte değerli şablon**. Gerçek sır içermemelidir.
-- Spring Boot `.env` dosyasını **kendiliğinden okumaz**. `compose.yaml` onu okur ve konteynere ortam değişkeni olarak verir. Yerel (IDE'den) çalıştırmada değişkenlerin nasıl verildiğini dosyalardan göremiyorum (IDE çalıştırma ayarı olabilir); bunu sen biliyorsun.
+- Spring Boot `.env` dosyasını **kendiliğinden okumaz**. `compose.yaml` onu okur ve konteynere ortam değişkeni olarak verir. Yerel (IDE'den) çalıştırmada ise bu değişkenler IDE çalıştırma yapılandırmasından veya sistem ortamından sağlanmalıdır.
 
 ### 2.9 `jwt.secret` neden Base64?
 `JwtService.java:67` değeri `Decoders.BASE64.decode(secretKey)` ile çözüyor; yani env'deki değer **Base64 biçiminde** olmalı. HS256 için anahtar yeterince uzun olmalı (en az 256 bit); kısaysa jjwt anahtarı reddeder (`WeakKeyException`) ⚠️ doğrulanmalı (jjwt 0.12.6 davranışı; ayrıntı Modül 05'te).
@@ -81,7 +81,7 @@ Bu yüzden `SPRING_DATASOURCE_URL` ortam değişkeni, `application.properties:3`
 | Satır | Ne yapıyor | Neden / Olmasaydı |
 |---|---|---|
 | `:5-10` | Parent: Boot 4.1.1 | Sürüm uyumu tek yerden yönetilir. |
-| `:30` | `java.version` = 21 | Derleyici Java 21 hedefler. Başka JDK ile derlersen uyarı/hata. |
+| `:30` | `java.version` = 21 | Derleyici Java 21 hedefler. Farklı JDK ile derlenirse uyarı veya hata verir. |
 | `:32,34,36` | MapStruct, binding, jjwt sürümleri `properties` içinde | Sürüm tek yerde değişir. |
 | `:41-43` | `starter-data-jpa` | JPA/Hibernate + Spring Data. |
 | `:45-47` | `starter-security` | Güvenlik filtre zinciri. |
@@ -125,7 +125,7 @@ Yalnızca **farkları** içerir: seed açık, SQL görünür, Swagger açık. Pr
 ### 3.5 `TrendyolApplication.java`
 - `:8` `@SpringBootApplication`: üç şeyi birden açar → `@Configuration` (bu sınıf yapılandırma kaynağı), **auto-configuration** (classpath'e bakıp otomatik kurulum: JPA bulundu → DataSource kur), **component scan** (`com.yunus` altındaki `@Component/@Service/@RestController` vb. sınıfları bul).
 - `:14` `SpringApplication.run`: Spring konteynerini (ApplicationContext) başlatır, gömülü Tomcat'i açar.
-- `:9` `@EntityScan("com.yunus.entity")` ve `:10` `@EnableJpaRepositories("com.yunus.repository")`: entity ve repository paketlerini **açıkça** belirtir. `@SpringBootApplication` sınıfı `com.yunus` kökünde olduğu için bunlar zaten varsayılan olarak bulunurdu → **fazlalık ama zararsız** (hangi paketin tarandığını görünür kılar). Not: Boot 4'te `EntityScan` import'u `org.springframework.boot.persistence.autoconfigure` paketinde (`:5`); paketin Boot 4'te taşındığını kod derlendiğine göre doğru kabul ediyorum, taşınma gerekçesini ⚠️ doğrulanmalı.
+- `:9` `@EntityScan("com.yunus.entity")` ve `:10` `@EnableJpaRepositories("com.yunus.repository")`: entity ve repository paketlerini **açıkça** belirtir. `@SpringBootApplication` sınıfı `com.yunus` kökünde olduğu için bunlar zaten varsayılan olarak bulunurdu → **fazlalık ama zararsız** (hangi paketin tarandığını görünür kılar). Not: Boot 4'te `EntityScan` import'u `org.springframework.boot.persistence.autoconfigure` paketinde (`:5`); paketin Boot 4'te taşınma gerekçesi ⚠️ doğrulanmalı.
 
 ---
 
@@ -143,7 +143,7 @@ ${DB_USERNAME}, ${JWT_SECRET}... yer tutucularını çöz   ── eksik varsa �
         ▼
 Flyway migration (V1..V5)  →  Hibernate ddl-auto=validate  →  Bean'ler  →  CommandLineRunner'lar (admin, seed)  →  Tomcat 8080
 ```
-(Flyway'in Hibernate'ten önce çalışması Boot'un varsayılan davranışıdır ⚠️ doğrulanmalı; Modül 02'de ele alacağız.)
+(Flyway'in Hibernate'ten önce çalışması Boot'un varsayılan davranışıdır ⚠️ doğrulanmalı; ayrıntılar Modül 02'de ele alınır.)
 
 ---
 
@@ -163,13 +163,13 @@ Flyway migration (V1..V5)  →  Hibernate ddl-auto=validate  →  Bean'ler  → 
 
 | # | Gözlem | Durum | Öneri |
 |---|---|---|---|
-| 1 | `compose.yaml:32` profil varsayılanı `${SPRING_PROFILES_ACTIVE:-dev}`. `.env.example:1` de `dev`. Yani Docker'da bilerek bir şey belirtmezsen **dev** açılır: seed verisi + Swagger + SQL logu (+ seed şifresinin loga yazılması, bilinçli ertelenen madde). | Bilinçli olduğunu varsayıyorum (yerel geliştirme amaçlı), ama **gerçek ortama taşınırsa tehlikeli**. | Dağıtımda profili açıkça `prod`/boş ver; `dev` varsayılanını yalnızca yerelde kullan. |
-| 2 | `.env.example` içindeki `JWT_SECRET` değerini sen düzelteceksin. | Sende. | Düzelttikten sonra yeni bir değer üret; eski değer bir kez bile gerçekte kullanıldıysa **onu döndür (rotate)**, çünkü git geçmişinde kalır. (Format notu: satırda `=` çevresinde boşluk vardı; bunu da düzeltirken gözden geçirmeni öneririm. Dosyaya ben dokunmadım.) |
-| 3 | `application.properties:7` `jwt.expiration` varsayılansız; `:30` `jwt.refresh-expiration` varsayılanlı. Tutarsız. | Kasıtlı mı bilmiyorum. | Süreler için ikisine de aynı politika (varsayılanlı veya ikisi de zorunlu) uygula. Çalışmayı bozmaz. |
-| 4 | `app.admin.password` ortam değişkeninden geliyor (`:12`). İyi. Ama `AdminDataInitializer` bunu yalnızca ilk kurulumda kullanıyor (Modül 10); sonra env'de kalmaya devam eder. | Bilgi. | Kurulumdan sonra şifreyi değiştirmek ve env'deki başlangıç şifresine güvenmemek iyi pratiktir. |
+| 1 | `compose.yaml:32` profil varsayılanı `${SPRING_PROFILES_ACTIVE:-dev}`. `.env.example:1` de `dev`. Yani Docker'da aksi belirtilmezse **dev** açılır: seed verisi + Swagger + SQL logu (+ seed şifresinin loga yazılması, bilinçli ertelenen madde). | Yerel geliştirme için pratik, ancak **gerçek ortama taşınırsa tehlikeli**. | Dağıtımda profili açıkça `prod`/boş verin; `dev` varsayılanını yalnızca yerelde kullanın. |
+| 2 | `.env.example` içindeki `JWT_SECRET` değeri gerçek bir anahtar gibi uzun ve rastgele görünmektedir; satırda `=` çevresinde de boşluk vardır. | İncelenmeli. | Örnek dosyada sahte/yer tutucu bir değer kullanılmalı, `=` çevresindeki boşluk temizlenmelidir. Eski değer bir kez bile gerçekte kullanıldıysa döndürülmelidir (rotate), çünkü git geçmişinde kalır. |
+| 3 | `application.properties:7` `jwt.expiration` varsayılansız; `:30` `jwt.refresh-expiration` varsayılanlı. Tutarsız. | Tasarım tercihi. | Süreler için ikisine de aynı politika (varsayılanlı veya ikisi de zorunlu) uygulanabilir. Çalışmayı bozmaz. |
+| 4 | `app.admin.password` ortam değişkeninden geliyor (`:12`). İyi. Ama `AdminDataInitializer` bunu yalnızca ilk kurulumda kullanır (Modül 10); sonrasında env'de kalmaya devam eder. | Bilgi. | Kurulumdan sonra şifreyi değiştirmek ve env'deki başlangıç şifresine güvenmemek iyi pratiktir. |
 | 5 | `application.properties:3` DB adresi sabit `localhost`. | Docker'da env ile ezildiği için sorun değil. | — |
 
-**Bilinçli ertelemelerinle ilgili:** bu modülde senin listendeki bir erteleme yok; yukarıdaki maddeler öneridir.
+**Bilinçli ertelemeler:** Bu modülde listelenen bilinçli ertelemelerden biri yer almaz; yukarıdaki maddeler genel önerilerdir.
 
 ---
 
@@ -188,7 +188,7 @@ Flyway migration (V1..V5)  →  Hibernate ddl-auto=validate  →  Bean'ler  → 
 
 | Test | Ne kanıtlıyor | Ne kanıtlamıyor |
 |---|---|---|
-| `TrendyolApplicationTests.contextLoads` (`TrendyolApplicationTests.java:6-10`) | Uygulama bağlamı açılıyor (bean'ler bağlanıyor) — **ama** | `@SpringBootTest` var, `@ActiveProfiles("test")` ve Testcontainers **yok**. Yani gerçek bir PostgreSQL ve ortam değişkenleri olmadan çalışmaz; ortamında bunlar yoksa bu test kırılır. Çalıştırıp doğrulamadım (build/test komutu çalıştırmak yasak). |
+| `TrendyolApplicationTests.contextLoads` (`TrendyolApplicationTests.java:6-10`) | Uygulama bağlamı açılıyor (bean'ler bağlanıyor) — **ancak** | `@SpringBootTest` var, `@ActiveProfiles("test")` ve Testcontainers **yok**. Yani gerçek bir PostgreSQL ve ortam değişkenleri olmadan çalışmaz; ortamda bunlar yoksa bu test kırılır. (Bu analiz statik okumaya dayanır; testler çalıştırılmamıştır.) |
 | `DatabaseMigrationTest` (`@ActiveProfiles("test")`, `AbstractIntegrationTest.java:8`) | `application-test.properties` ile bağlam açılıyor; Flyway, PG 18 (Modül 02, 11) | Üretimdeki `.env` değerlerini sınamaz. |
 | `OrderControllerJwtTest` (`@TestPropertySource`, `:23` civarı) | Test sınıfına özel `jwt.secret`/`jwt.expiration` veriliyor | Yalnızca o sınıfın bağlamı için geçerli. |
 
@@ -213,30 +213,30 @@ Flyway migration (V1..V5)  →  Hibernate ddl-auto=validate  →  Bean'ler  → 
 
 ## 10. Kendini sına
 
-1. `JWT_EXPIRATION` ortam değişkenini hiç tanımlamazsan uygulama ne yapar? `JWT_REFRESH_EXPIRATION` için durum nedir?
+1. `JWT_EXPIRATION` ortam değişkeni hiç tanımlanmazsa uygulama ne yapar? `JWT_REFRESH_EXPIRATION` için durum nedir?
 2. `application.properties:3`'te `localhost` yazıyor ama Docker'da uygulama `db` adlı konteynere bağlanıyor. Bu nasıl oluyor?
 3. `app.seed.enabled` temel dosyada `false`, `dev` dosyasında `true`. `dev` profili aktifken hangi değer geçerli olur, neden?
-4. `lombok-mapstruct-binding` satırını silersen hangi belirti ile karşılaşırsın?
+4. `lombok-mapstruct-binding` satırı silinirse hangi belirtiyle karşılaşılır?
 5. `.env.example` ile `.env` arasındaki fark nedir, hangisi git'e girer?
 
 ---
 
 ## 11. Alıştırma
 
-**Tahmin et, sonra dene (kodu değiştirme senin işin; deneyden sonra GERİ AL):**
+**Tahmin et, sonra dene (deneyden sonra değişiklikleri geri alın):**
 
-1. `src/main/resources/application.properties` dosyasını **yedekle** (kopyala).
-2. `:15` satırındaki `validate`'i `none` yap, uygulamayı aç. Sonra bir entity'ye var olmayan bir kolon eklemeyi hayal et (gerçekten ekleme): `validate` açıkken ne olurdu, `none` ile ne olur? **Önce yazılı tahmin et.**
-3. Sonra `:7`'deki `${JWT_EXPIRATION}` yer tutucusunu `${JWT_EXPIRATION:900000}` yap, env'den `JWT_EXPIRATION`'ı kaldırıp aç. Uygulama açıldı mı? Fark nedir?
-4. İki değişikliği de **geri al**.
+1. `src/main/resources/application.properties` dosyasını **yedekleyin** (kopyalayın).
+2. `:15` satırındaki `validate` değerini `none` yapıp uygulamayı açın. Ardından bir entity'ye veritabanında olmayan bir kolon eklendiğini varsayın: `validate` açıkken ne olurdu, `none` ile ne olur? **Önce yazılı olarak tahmin edin.**
+3. Sonra `:7`'deki `${JWT_EXPIRATION}` yer tutucusunu `${JWT_EXPIRATION:900000}` yapıp env'den `JWT_EXPIRATION`'ı kaldırarak açın. Uygulama açıldı mı? Fark nedir?
+4. İki değişikliği de **geri alın**.
 
-Beklenen öğrenme: "açılışta çökme" ile "sessizce yanlış çalışma" arasındaki farkı hissetmek.
+Beklenen öğrenme: "açılışta çökme" ile "sessizce yanlış çalışma" arasındaki farkı kavramak.
 
 ---
 
 ## 12. Kendi cümlelerinle
 
-Lütfen **4–5 cümleyle** şunu anlat: *"Bu uygulama ayağa kalkarken ayarlar nereden geliyor, profil ne işe yarıyor ve gizli değerler neden kodun içinde değil?"* Cevabını yaz; eksik/yanlış yerleri nazikçe düzelteceğim. Sen cevaplamadan Modül 02'ye geçmeyeceğim.
+**4–5 cümleyle** özetleyin: *"Bu uygulama ayağa kalkarken ayarlar nereden geliyor, profil ne işe yarıyor ve gizli değerler neden kodun içinde değil?"*
 
 ---
 
@@ -245,5 +245,5 @@ Lütfen **4–5 cümleyle** şunu anlat: *"Bu uygulama ayağa kalkarken ayarlar 
 1. `application.properties:7` varsayılansız `${JWT_EXPIRATION}` kullanıyor → değişken yoksa uygulama **açılışta** `Could not resolve placeholder 'JWT_EXPIRATION'` benzeri bir hatayla çöker. `JWT_REFRESH_EXPIRATION` ise varsayılanlı (`:30`) → yoksa 604 800 000 ms (7 gün) kullanılır, çökmez.
 2. `compose.yaml:33`'te `SPRING_DATASOURCE_URL` ortam değişkeni veriliyor. Ortam değişkenleri `application.properties`'ten önceliklidir ve relaxed binding ile `spring.datasource.url`'e dönüşür; `localhost` değeri ezilir.
 3. `dev` aktifken `true` geçerlidir: profil dosyası temel dosyadan önceliklidir ve aynı anahtarı ezer.
-4. Mapper'lar Lombok'un ürettiği getter/setter'ları göremeyebilir; derleme hatası ya da alanları `null` olan response'lar görürsün (belirti derleme/ortama göre değişebilir ⚠️ doğrulanmalı; yorum `pom.xml:182-185` bunu söylüyor).
+4. Mapper'lar Lombok'un ürettiği getter/setter'ları göremeyebilir; derleme hatası ya da alanları `null` olan response'lar görülür (belirti derleme/ortama göre değişebilir ⚠️ doğrulanmalı; yorum `pom.xml:182-185` bunu söylüyor).
 5. `.env.example` yalnızca sahte değerli şablondur, git'e girer (`.gitignore:39` `!.env.example`). `.env` gerçek sırları taşır ve git'e girmez (`.gitignore:37-38`).

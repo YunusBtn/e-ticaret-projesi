@@ -1,8 +1,8 @@
 # 00 — Proje Haritası (trendyol)
 
-> Bu dosya eğitim serisinin girişidir. Proje kodu **değiştirilmedi**; yalnızca okundu.
-> Sürümler `pom.xml`'den okundu: Spring Boot **4.1.1** (`pom.xml:8`), Java **21** (`pom.xml:30`), MapStruct **1.6.3** (`pom.xml:32`), jjwt **0.12.6** (`pom.xml:36`), springdoc **3.0.1** (`pom.xml:98`). Diğer bağımlılıkların (Hibernate, Flyway, Testcontainers, Caffeine) sürümünü Spring Boot yönettiği için `pom.xml`'de yazmıyor; hangi sürüme çözüldüğünü bu aşamada **doğrulamadım** ⚠️ doğrulanmalı (Maven çalıştırmak yasak olduğu için).
-> `.env` dosyası açılmadı; gereken değişkenler `.env.example` ve `compose.yaml`'dan öğrenildi.
+> Bu dosya eğitim serisinin girişidir; proje kaynak kodunu değiştirmeden okuma ve analiz yoluyla hazırlanmıştır.
+> Sürümler `pom.xml`'den okunmuştur: Spring Boot **4.1.1** (`pom.xml:8`), Java **21** (`pom.xml:30`), MapStruct **1.6.3** (`pom.xml:32`), jjwt **0.12.6** (`pom.xml:36`), springdoc **3.0.1** (`pom.xml:98`). Diğer bağımlılıkların (Hibernate, Flyway, Testcontainers, Caffeine) sürümlerini Spring Boot yönettiği için `pom.xml`'de yer almaz; çözümleme sürümleri ⚠️ doğrulanmalı (build komutu çalıştırılmadan doğrulama yapılmamıştır).
+> `.env` dosyası güvenlik gereği açılmamıştır; gereken değişkenler `.env.example` ve `compose.yaml` üzerinden incelenmiştir.
 
 ---
 
@@ -108,7 +108,7 @@ Hata olursa (herhangi bir adımda):
    → ikisi de HandlerExceptionResolver üzerinden aynı GlobalExceptionHandler'a düşer.
 ```
 
-> **Not (⚠️ doğrulanmalı):** `RequestIdFilter`'ın `@Order(HIGHEST_PRECEDENCE)` (`:18`) ile Spring Security zincirinden *önce* çalışması beklenir; Boot 4'te Security filtresinin varsayılan sırasını bu aşamada dokümandan doğrulamadım.
+> **Not (⚠️ doğrulanmalı):** `RequestIdFilter`'ın `@Order(HIGHEST_PRECEDENCE)` (`:18`) ile Spring Security zincirinden *önce* çalışması beklenir; Boot 4'te Security filtresinin varsayılan sırası dokümantasyondan ayrıca doğrulanmalıdır.
 
 ---
 
@@ -129,7 +129,7 @@ users ──< orders ──< order_items >── products
 
 Zorluk: ⭐ kolay · ⭐⭐ orta · ⭐⭐⭐ zor.
 
-| # | Modül | Dosyalar | Öğreneceğin kavramlar | İlgili testler | Zorluk |
+| # | Modül | Dosyalar | Öğrenilecek kavramlar | İlgili testler | Zorluk |
 |---|---|---|---|---|---|
 | 01 | **Yapılandırma ve profiller** | `pom.xml`, `application.properties`, `application-dev.properties`, `.env.example`, `TrendyolApplication.java`, `src/test/resources/application-test.properties` | Maven bağımlılıkları, starter, profil (dev/test), ortam değişkeni (`${...}`), config'te sır yönetimi, `@SpringBootApplication`, `@EntityScan` | `TrendyolApplicationTests` (context yükleme) | ⭐ |
 | 02 | **Veritabanı ve Flyway** | `db/migration/V1…V5`, ilgili `spring.jpa/flyway` ayarları | Migration, şema versiyonlama, `ddl-auto=validate`, CHECK/UNIQUE/FK, NUMERIC(10,2), index, geri dönülmez migration | `DatabaseMigrationTest` | ⭐⭐ |
@@ -144,9 +144,9 @@ Zorluk: ⭐ kolay · ⭐⭐ orta · ⭐⭐⭐ zor.
 | 11 | **Testler** | `src/test/**` (tamamı) | Birim vs dilim (slice) vs entegrasyon testi, Mockito, AssertJ, `@WebMvcTest`, MockMvc, Testcontainers, `@ServiceConnection` | hepsi | ⭐⭐ |
 | 12 | **Docker** | `Dockerfile`, `compose.yaml`, `.dockerignore` | Multi-stage build, layered jar, root olmayan kullanıcı, healthcheck, `depends_on`, volume | — (`DatabaseMigrationTest` PG18'i kanıtlar) | ⭐⭐ |
 
-**Önerilen sıra neden böyle?** Önce ortam (01) ve veri (02-03), sonra dış dünyayla konuşan katman (04), sonra güvenlik (05-06), sonra bu temeller üstüne kurulan iş mantığı (07-08), sonra HTTP yüzü (09), en son işletme konuları (10-12). Böylece her modül, önceki modüllerde öğrendiğin kavramlara dayanır.
+**Önerilen sıra neden böyle?** Önce ortam (01) ve veri (02-03), sonra dış dünyayla konuşan katman (04), sonra güvenlik (05-06), sonra bu temeller üstüne kurulan iş mantığı (07-08), sonra HTTP yüzü (09), en son işletme konuları (10-12). Böylece her modül, önceki modüllerde ele alınan kavramlara dayanır.
 
-### Test sınıfı → modül eşlemesi (okuduğum test envanteri)
+### Test sınıfı → modül eşlemesi (test envanteri)
 
 | Test sınıfı | `@Test` sayısı | Türü | Modül |
 |---|---|---|---|
@@ -164,13 +164,13 @@ Zorluk: ⭐ kolay · ⭐⭐ orta · ⭐⭐⭐ zor.
 | `UserServiceImplTest` | 11 | Mockito birim | 08 |
 | `learning/*` (BiletDurumu, IndirimHesaplayici, KuponServisi, Sepet) | 2+2+3+4 | alıştırma | 11 (projeyle ilgisiz, öğrenme amaçlı) |
 
-> Test sayıları `@Test`/`@ParameterizedTest` satırlarının sayımıdır; testleri henüz içerik olarak incelemedim, ilgili modülde yapacağım.
+> Test sayıları `@Test`/`@ParameterizedTest` satırlarının sayımıdır; testlerin içerik analizi ilgili modüllerde yapılmaktadır.
 
 ---
 
 ## 6. Dikkat edilecek açık bulgular — ilk gözlemler
 
-Sen listelediğin bulgulara okuma sırasında ilk bakışta şunları gördüm. **Henüz hüküm değil**; ilgili modülde satır satır inceleyip görüş bildireceğim.
+Bilinen açık bulgulara ilişkin ilk gözlemler aşağıdadır. Kesin değerlendirmeler ilgili modülde satır satır incelenerek yapılır.
 
 | Bulgu | İlk gözlem | Modül |
 |---|---|---|
@@ -179,18 +179,18 @@ Sen listelediğin bulgulara okuma sırasında ilk bakışta şunları gördüm. 
 | MDC `userId` temizleniyor mu | `JwtFilter.java:63` ekliyor; kendisi silmiyor. Ama `RequestIdFilter.java:41-43` `finally` içinde `MDC.clear()` çağırıyor (tüm anahtarları siler). Yani temizleniyor, fakat bu **dış filtreye bağımlı** bir garanti. | 10 |
 | `LoginAttemptService` büyük/küçük harf ve kilit uzaması | Anahtar `username` olduğu gibi kullanılıyor (`:22,:30`) → `Ali` ≠ `ali`. `expireAfterWrite` (`:17`) her `merge` yazımında süreyi yeniler (`:30`) → kilit süresi her hatalı denemede uzar. | 06 |
 
-### Listende olmayan ek gözlemler (öneri olarak, ilgili modülde detaylanacak)
+### Ek gözlemler (öneri olarak, ilgili modülde detaylanacak)
 
 - ~~`PaymentMethod` enum'unda `PayTR` vardı~~ **ÇÖZÜLDÜ (Modül 02'de doğrulandı):** `PayTR` enum'dan kaldırıldı; `PaymentMethod.java:4` artık `CREDIT_CARD, BANK_TRANSFER` ve V1'deki CHECK kısıtıyla (`V1__baslangic_semasi.sql:59`) birebir aynı. Projede (kod, test, DTO, Swagger, migration) başka `PayTR` kalıntısı yok; yalnızca bu harita dosyasındaki tarihçe notu anıyordu. Ders: enum'a değer eklemek, DB'deki CHECK kısıtı için yeni bir Flyway migration gerektirir (Modül 02).
 - `AuthService.register` içinde `token` değişkeni üretiliyor ama kullanılmıyor, ayrıca gereksiz bir `loadUserByUsername` çağrısı var (`AuthService.java:60-62`); sonra `buildAuthResponse` zaten yeni token üretiyor (`:64`). → Modül 06 (fazlalık).
 - `.env.example` içindeki `JWT_SECRET` gerçek bir anahtar gibi uzun/rastgele görünüyor ve `=` çevresinde boşluk var (`.env.example:6`). Örnek dosyada gerçekten kullanılan bir sır olmamalı. → Modül 01.
-- `TestDataSeeder` seed şifresini logluyor (`TestDataSeeder.java:79`) — bilinçli erteleme listende.
+- `TestDataSeeder` seed şifresini logluyor (`TestDataSeeder.java:79`) — bilinçli erteleme (Faz 9 Observability kapsamında ele alınacak).
 - `application.properties:7` `jwt.expiration` için varsayılan değer yok (refresh için var, `:30`) → ortam değişkeni eksikse uygulama açılmaz. → Modül 01.
 
 ---
 
 ## 7. Sözlük ve ilerleme
 
-- Terimler zamanla `docs/egitim/sozluk.md` dosyasında toplanacak (ilk modülle birlikte oluşturulacak).
-- Her modül dosyası `docs/egitim/NN-modul-adi.md` adıyla yazılacak.
-- Bir seferde **tek modül** anlatılır; "devam" dediğinde sıradaki gelir, soru sorarsan önce onu yanıtlarım.
+- Terimler `docs/egitim/sozluk.md` dosyasında alfabetik olarak biriktirilir.
+- Her modül dosyası `docs/egitim/NN-modul-adi.md` adıyla düzenlenir.
+- Her modül bağımsız olarak okunabilir; bölümler birbirinin üzerine inşa edilecek şekilde sıralanmıştır.
