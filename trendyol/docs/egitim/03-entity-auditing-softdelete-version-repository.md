@@ -169,3 +169,102 @@ OrderServiceImpl.createOrder  @Transactional
 
 ---
 
+## 5. Alternatifler ve sektör
+
+| Konu | Burada | Alternatif | Not |
+|---|---|---|---|
+| Soft delete filtresi | Elle `DeletedAtIsNull` | `@SQLRestriction` (Hibernate) | Otomatik filtre unutma riskini azaltır; sektörde ikisi de görülür. |
+| Stok eşzamanlılığı | `@Version` (iyimser) | Atomik `UPDATE ... SET stock = stock - ? WHERE stock >= ?`; kötümser kilit | Atomik UPDATE yüksek yükte çok yaygın ve çakışmasız; ama bu projede mantık entity üzerinde. ⚠️ doğrulanmalı (sektör eğilimi). |
+| Auditing | Spring Data `@CreatedDate` | DB trigger'ı; Hibernate Envers (tam geçmiş) | Trigger uygulama dışı yazmalarda da çalışır. Envers "kim neyi ne zaman değiştirdi" tam tarih için. |
+| `createdBy/updatedBy` | Yok | `@CreatedBy` + `AuditorAware` | Kurumsal projelerde "kim yaptı" önemlidir; burada kapsam dışı. |
+| ID stratejisi | `IDENTITY` | `SEQUENCE` (toplu insert'e uygun), UUID | `IDENTITY` JDBC toplu insert'i engeller (her insert hemen çalışır) → `TestDataSeeder`'da 200 siparişi tek tek yazar, dev için sorun değil. |
+| Entity ↔ DTO | MapStruct (Modül 04) | Manuel | — |
+
+---
+
+## 6. Güvenlik ve riskler
+
+| # | Risk | Durum | Öneri |
+|---|---|---|---|
+| 1 | **updateProduct stok kör yazımı** (`ProductServiceImpl.java:73`) | **Bilinçli ertelendi.** Risk: admin güncellemesi eşzamanlı satışları siler, stok şişer/yanlış olur. | Stoğu update isteğinden ayır veya version karşılaştır. |
+| 2 | Filtresiz `findByEmail/findByUsername` | Öneri (kullanılmıyor, ileride tuzak). | Sil ya da `AndDeletedAtIsNull` yap. |
+| 3 | `findAllByRoleForUpdate` silinmiş kullanıcıları da kilitler/sayar (filtre yok) | Silinmiş admin rolü `USER`'a düşürüldüğü için pratikte sorun yok (`UserServiceImpl.java:145`). | Davranış bu bağımlılığa dayanıyor; yorumla belgele. |
+| 4 | `@Modifying` sorgularında `clearAutomatically` yok | Şu an zararsız (Modül 06). | Sorgudan sonra aynı entity'yi kullanacaksan ekle. |
+| 5 | Soft delete'te bağlı veri: kullanıcı silinince bildirimleri **gerçekten** siliniyor (`UserServiceImpl.java:149`), siparişler kalıyor | Bilinçli mantık (anonimleştirme + KVKK benzeri), Modül 08. | — |
+| 6 | `OrderItem`/`Payment` için `createdAt` yok | Eksik değil, tasarım; ama "ne zaman oluştu" analitiği zor (`paidAt` var). | İhtiyaç olursa V6. |
+| 7 | `Order.orderItems` `cascade=ALL` ama silme senaryosu yok | Zararsız. | `REMOVE` cascade'in anlamını bil. |
+| 8 | Entity'lerde `equals/hashCode` yok | Şu an sorun yok. | `Set` kullanılacaksa `id` tabanlı tanımla. |
+
+---
+
+## 7. Fazlalıklar / eksikler (öneri)
+
+- `OrderItemRepository` tamamen kullanılmıyor, `findByid` ismi hatalı yazılmış gibi (`OrderItemRepository.java:9`).
+- `UserRepository.findByEmail` ve `findByUsername` `main`'de kullanılmıyor.
+- `PaymentRepository` sonunda gereksiz boş satırlar (`:12-17`).
+- `NotificationType` içinde `ORDER_DELETED`, `PAYMENT_FAILED`, `ORDER_UPDATED` projede üretilmiyor (bildirim üretimi zaten ertelendi, Faz 7).
+- Eksik: `created_by`/`updated_by`, `Payment`/`OrderItem` auditing'i, entity `equals/hashCode`.
+
+---
+
+## 8. İlgili testler
+
+| Test | Ne kanıtlıyor | Ne kanıtlamıyor |
+|---|---|---|
+| `OrderStatusTest` (3 test) | Durum makinesi geçişleri (`canTransitionTo`) | Veritabanını içermez; saf birim. |
+| `DatabaseMigrationTest` | `validate` geçiyor (entity ↔ şema); `User` kaydedilip okunabiliyor (admin) | `@Version`, auditing, soft delete filtreleri, `cascade`, `@EntityGraph` davranışlarını **sınamaz**. |
+| Servis testleri (Mockito) | Repository'ler **taklit** (`when(...).thenReturn`) | Taklit edilen repository ile **gerçek JPA davranışı** (dirty checking, kilit, `@PrePersist`, SQL) hiç çalışmaz. |
+
+**Önemli boşluk:** Projede `@DataJpaTest` yok. Yani auditing, `@Version` çakışması, `FOR UPDATE`, `@EntityGraph`, soft delete sorguları ve `DeletedAtIsNull` metotları **otomatik olarak hiç sınanmıyor**. Testcontainers altyapısı (`com.yunus.support`) bunun için hazır; Modül 11'de önerilecek.
+
+---
+
+## 9. Mülakat soruları
+
+1. **Optimistic ve pessimistic lock farkı nedir, ne zaman hangisi?**
+   Optimistic: kilit tutmaz, `version` ile çakışmayı commit'te yakalar; çakışma nadirse uygundur. Pessimistic: `SELECT ... FOR UPDATE` ile önceden kilitler; çakışma sık veya kritikse.
+2. **`@PrePersist` ile `@CreatedDate` ilişkisi nedir? Tarih commit'te mi atanır?**
+   Hayır; `AuditingEntityListener` JPA callback'leriyle persist/flush anında atar, commit'te değil.
+3. **N+1 problemi nedir, nasıl çözülür?**
+   Liste için 1 sorgu + her eleman için ilişki sorgusu. `@EntityGraph`/`JOIN FETCH`, batch fetch, DTO projeksiyonu ile çözülür.
+4. **LAZY ve EAGER farkı; `open-in-view` nedir?**
+   LAZY ilişkiyi ihtiyaç anında yükler (transaction açıkken). `open-in-view=true` kalırsa persistence context HTTP isteği boyunca açık kalır (bağlantı uzun tutulur); kapatmak LazyInit hatalarını görünür kılar.
+5. **Soft delete'in avantaj/dezavantajı?**
+   Geçmiş ve geri alma kolay, FK bozulmaz; ama her sorguda filtre unutulabilir, UNIQUE kısıtlar silinmişlerle çakışabilir (burada anonimleştirmeyle çözülmüş), tablo büyür.
+
+---
+
+## 10. Kendini sına
+
+1. `OrderServiceImpl.changeStatus` neden `orderRepository.save(order)` çağırmadığı halde değişiklik veritabanına yazılıyor?
+2. `createdAt` ne zaman dolar: `save()` çağrısında mı, commit'te mi? Neden?
+3. İki kullanıcı aynı anda son 1 ürünü alırsa `@Version` hangi hatayı üretir ve kullanıcı ne görür?
+4. `RefreshTokenRepository` sorguları neden `updatedAt`'i elle set ediyor?
+5. `@Builder.Default` kaldırılırsa `createOrder`'da tam olarak ne olur?
+
+---
+
+## 11. Alıştırma
+
+**Tahmin et, sonra dene (deneyden sonra değişiklikleri geri alın):**
+1. `Order.java:30` satırındaki `@Builder.Default` anotasyonunu silin.
+2. **Önce yazın:** Derleme uyarısı verir mi? `createOrder` çalışınca ve `OrderServiceImplTest` koşunca ne olur?
+3. Derleyip test edin, tahmininizi karşılaştırın, sonra anotasyonu **geri koyun**.
+
+**İsteğe bağlı kağıt-kalem:** `BaseEntity`'de `@EnableJpaAuditing` kaldırılırsa hangi SQL hatası görülür? (Cevap: `NOT NULL` ihlali, çünkü `created_at/updated_at` boş gider.)
+
+---
+
+## 12. Kendi cümlelerinle
+
+**4–5 cümleyle** özetleyin: *"Bir ürünün stoğu düşürülürken veritabanında neler oluyor? (dirty checking, `updatedAt`, `@Version` ve iki kişi aynı anda alırsa ne olur)"*
+
+---
+
+## Cevaplar
+
+1. Metot `@Transactional`; `order` entity'si persistence context'te **yönetiliyor**. Alan değişince Hibernate dirty checking ile flush sırasında `UPDATE` üretir (`OrderServiceImpl.java:178`).
+2. `save()` sırasında (persist anında, `@PrePersist` ile, INSERT'ten önce). Commit'te değil. `IDENTITY` olduğu için INSERT zaten `save()` içinde çalışır.
+3. İlk transaction version'ı artırır; ikincisinin `WHERE version=?` koşulu 0 satır etkiler → `OptimisticLockException` → `OptimisticLockingFailureException` → `GlobalExceptionHandler.java:58` ile 409 "Kayıt başka bir işlem tarafından değiştirildi, lütfen tekrar deneyin".
+4. Toplu `@Modifying` UPDATE, entity'yi yüklemediği için `@PreUpdate`/auditing listener'ı çalışmaz; `updatedAt` otomatik güncellenmez.
+5. Builder alan başlatıcısını yok sayar, `orderItems` `null` olur; `order.getOrderItems().add(...)` (`OrderServiceImpl.java:69`) `NullPointerException` verir. (Lombok ayrıca derleme uyarısı verir ⚠️ doğrulanmalı.)
