@@ -1,24 +1,67 @@
 # Sözlük
 
-Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 01)
+Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 03)
 
 | Terim | Açıklama | Modül |
 |---|---|---|
 | Annotation processor | Derleme sırasında anotasyonlara bakıp kod üreten araç (Lombok, MapStruct). | 01 |
+| Auditing | Kaydın ne zaman oluşturulduğu/değiştirildiği bilgisinin otomatik tutulması (`@CreatedDate`, `@LastModifiedDate`). | 03 |
 | Auto-configuration | Spring Boot'un classpath'e bakıp bean'leri kendiliğinden kurması. | 01 |
 | Base64 | İkili veriyi metin olarak yazma biçimi; JWT anahtarı bu biçimde verilir. | 01 |
 | BOM (Bill of Materials) | Birbiriyle uyumlu kütüphane sürümlerinin merkezi listesi; Boot'un parent POM'u bunu sağlar. | 01 |
+| Builder deseni | Nesneyi `X.builder().a(..).b(..).build()` ile okunaklı kurma; Lombok `@Builder` üretir. | 03 |
+| Bulk (toplu) güncelleme | Entity yüklemeden doğrudan SQL UPDATE çalıştıran sorgu; auditing ve `@Version` devreye girmez. | 03 |
+| Cascade | Üst entity'ye yapılan işlemin (kaydet, sil) alt entity'lere de uygulanması. | 03 |
+| Checksum | Bir dosyanın parmak izi; Flyway uygulanmış migration'ın değişip değişmediğini bununla anlar. | 02 |
+| CHECK kısıtı | Bir kolonun değerinin belirli bir koşulu/kümeyi sağlamasını zorlayan veritabanı kuralı. | 02 |
+| Commit | Transaction'ı bitirip değişiklikleri kalıcı yapma. | 03 |
 | Component scan | Belirli paketlerdeki `@Component/@Service` vb. sınıfları otomatik bulma. | 01 |
+| Constraint (kısıt) | Veritabanının veriyi doğrulayan kuralı: PK, UNIQUE, FK, CHECK, NOT NULL. | 02 |
 | `ddl-auto=validate` | Hibernate'in şemayı değiştirmeden yalnızca entity'lerle uyumunu doğrulaması. | 01 |
+| Derived query (türetilmiş sorgu) | Metot adından (`findByNameAndAge`) otomatik üretilen Spring Data sorgusu. | 03 |
+| Dirty checking | Hibernate'in transaction içinde değişen entity'yi fark edip UPDATE yazması. | 03 |
+| EAGER | İlişkinin her seferinde birlikte yüklenmesi. | 03 |
+| `@EntityGraph` | Bir sorguda hangi ilişkilerin JOIN ile birlikte getirileceğini belirten anotasyon (N+1 çözümü). | 03 |
+| Entity | Bir veritabanı tablosuna eşlenen Java sınıfı (`@Entity`). | 03 |
+| `EnumType.STRING` | Enum'ın veritabanına adıyla yazılması (ORDINAL'ın sessiz kayma riskine karşı). | 03 |
 | Fail fast | Yanlış yapılandırmada sessizce devam etmek yerine hemen hata verip durmak. | 01 |
+| Flush | Bekleyen entity değişikliklerini SQL olarak veritabanına göndermek (commit değildir). | 03 |
+| Flyway | Şema değişikliklerini numaralı SQL dosyalarıyla uygulayan migration aracı. | 02 |
+| `flyway_schema_history` | Flyway'in hangi migration'ların uygulandığını (ve checksum'larını) tuttuğu tablo. | 02 |
+| Foreign key (FK) | Bir kolonun başka tablodaki var olan bir kayda bağlanmasını zorlayan kısıt. | 02 |
+| IDENTITY | Veritabanının otomatik artan ID üretmesi (`GENERATED ... AS IDENTITY`). | 02 |
+| Immutability (değiştirilemezlik) | Uygulanmış migration'ın asla düzenlenmemesi, düzeltmenin yeni migration'la yapılması kuralı. | 02 |
+| Index (indeks) | Aramayı hızlandıran, yazmayı biraz yavaşlatan veri yapısı; FK için PostgreSQL otomatik açmaz. | 02 |
+| JPA / Hibernate | JPA nesne-ilişkisel eşleme standardı; Hibernate onun uygulaması. | 03 |
+| JPQL | JPA'nın tablolar yerine entity'ler üzerinde çalışan sorgu dili (`@Query` içinde). | 03 |
+| LAZY | İlişkinin yalnızca erişildiğinde yüklenmesi. | 03 |
+| `LazyInitializationException` | Transaction bittikten sonra LAZY ilişkiye dokunulunca alınan hata. | 03 |
+| Lifecycle callback | Entity yaşam döngüsü olaylarında (`@PrePersist`, `@PreUpdate`) çalışan metot. | 03 |
 | Lombok | Getter/setter/constructor gibi tekrar eden kodu derleme zamanında üreten kütüphane. | 01 |
+| Lost update | İki işlemin aynı veriyi okuyup birinin diğerinin yazdığını ezmesi. | 03 |
+| `@MappedSuperclass` | Kendi tablosu olmayan, alanlarını alt entity'lere kalıtan taban sınıf. | 03 |
 | MapStruct | Entity ↔ DTO dönüşüm kodunu derleme zamanında üreten kütüphane. | 01 |
 | Maven | Bağımlılıkları indiren ve projeyi derleyen/paketleyen araç. | 01 |
+| Migration | Veritabanı şemasında yapılan numaralı ve sıralı değişiklik dosyası. | 02 |
+| N+1 problemi | 1 liste sorgusu + her eleman için ek bir ilişki sorgusu çalışması. | 03 |
+| `NUMERIC(p,s)` | Kesin ondalık sayı tipi (para için uygun); p toplam basamak, s virgülden sonraki basamak. | 02 |
+| Optimistic locking (iyimser kilit) | `@Version` ile çakışmayı kilitlemeden, güncelleme anında tespit etme. | 03 |
 | Ortam değişkeni (environment variable) | İşletim sisteminin/konteynerin uygulamaya verdiği ayar değeri; sırlar için kullanılır. | 01 |
+| Oversell | Stoktan fazla satış yapılması. | 03 |
+| Owning side / inverse side | İlişkide FK'yı tutan taraf (owning) ve `mappedBy` ile işaret eden karşı taraf (inverse). | 03 |
+| Persistence context | JPA'nın yönettiği entity'leri bellekte izlediği alan; dirty checking buradan yapılır. | 03 |
+| Pessimistic locking (kötümser kilit) | `SELECT ... FOR UPDATE` ile satırları önceden kilitleme. | 03 |
 | `pom.xml` | Maven'ın proje tarif dosyası (bağımlılıklar, derleme ayarları). | 01 |
 | Profil (profile) | Ortama özel ayar seti (dev, test, prod); `SPRING_PROFILES_ACTIVE` ile seçilir. | 01 |
 | Relaxed binding | `SPRING_DATASOURCE_URL` gibi ortam değişkeni adının `spring.datasource.url` ayarına eşlenmesi. | 01 |
+| Repository | Veritabanı erişim arayüzü; Spring Data uygulamasını kendisi üretir. | 03 |
+| Roll-forward | Hatayı geri alarak değil, yeni bir ileri migration'la düzeltme yaklaşımı. | 02 |
 | Scope (bağımlılık kapsamı) | Bir kütüphanenin hangi aşamada kullanılacağı: compile, runtime, test, optional. | 01 |
 | Secret (sır) | Şifre, anahtar gibi sızmaması gereken değer. | 01 |
+| Soft delete | Kaydı fiziksel silmek yerine `deleted_at` doldurarak "silinmiş" işaretlemek. | 03 |
 | Starter | Bir işi yapmak için gereken kütüphane demetini tek bağımlılıkla getiren Boot paketi. | 01 |
+| `TIMESTAMP(6)` | Mikrosaniye hassasiyetli, saat dilimsiz zaman damgası tipi (Java'da `LocalDateTime`). | 02 |
+| Transaction | Ya hep ya hiç çalışan işlem birimi; hata olursa değişiklikler geri alınır. | 03 |
+| UNIQUE kısıtı | Aynı değerin iki satırda bulunmasını engelleyen kısıt; yarış durumlarına karşı da korur. | 02 |
+| `@Version` | Her güncellemede artan sürüm sütunu; eşzamanlı çakışmayı yakalamak için. | 03 |
 | Yer tutucu (`${...}`) | Ayar değerini başka bir kaynaktan (çoğunlukla ortam değişkeni) alma sözdizimi; `:` sonrası varsayılandır. | 01 |

@@ -90,8 +90,15 @@ Senaryo: **kullanıcı login olur → sonra sipariş verir.**
                       ├─ OrderItem.unitPrice = product.getPrice()  (fiyat DB'den, istemciden DEĞİL, :65)
                       ├─ toplam hesapla (BigDecimal, :71) → order.setTotalPrice (:74)
                       └─ OrderRepository.save(order) ──► orders + order_items (cascade ALL, Order.java:31)
+                           (Order yeni olduğu için persist → @PrePersist ile createdAt/updatedAt burada dolar;
+                            OrderItem BaseEntity'den türemediği için auditing'e girmez)
                   [5] OrderMapper.toResponse → 201 Created + OrderResponse
-                  [6] transaction commit → AuditingEntityListener createdAt/updatedAt doldurur
+                  [6] transaction commit: bekleyen değişiklikler flush edilir, sonra COMMIT.
+                      DÜZELTME (Modül 03): createdAt/updatedAt COMMIT anında DEĞİL, JPA lifecycle callback'leriyle dolar:
+                        • yeni kayıt → @PrePersist (touchForCreate): save() → persist anında, INSERT'ten hemen önce
+                          (IDENTITY olduğu için INSERT, commit'i beklemeden save() sırasında çalışır → [4]'te olur)
+                        • var olan kayıt → @PreUpdate (touchForUpdate): flush anında, UPDATE'ten hemen önce
+                          (flush çoğu zaman commit'te olur ama sorgu öncesi otomatik flush ile daha erken de olabilir)
                   [7] MDC.clear()
 
 Hata olursa (herhangi bir adımda):
@@ -174,7 +181,7 @@ Sen listelediğin bulgulara okuma sırasında ilk bakışta şunları gördüm. 
 
 ### Listende olmayan ek gözlemler (öneri olarak, ilgili modülde detaylanacak)
 
-- `PaymentMethod` enum'unda `PayTR` var (`PaymentMethod.java:4`) ama V1'deki CHECK kısıtı yalnızca `CREDIT_CARD, BANK_TRANSFER` kabul ediyor (`V1__baslangic_semasi.sql:59`); `PayTR` ile ödeme kaydı veritabanında reddedilir görünüyor (V2–V5'te kısıtın değiştiğini görmedim). → Modül 02/08.
+- ~~`PaymentMethod` enum'unda `PayTR` vardı~~ **ÇÖZÜLDÜ (Modül 02'de doğrulandı):** `PayTR` enum'dan kaldırıldı; `PaymentMethod.java:4` artık `CREDIT_CARD, BANK_TRANSFER` ve V1'deki CHECK kısıtıyla (`V1__baslangic_semasi.sql:59`) birebir aynı. Projede (kod, test, DTO, Swagger, migration) başka `PayTR` kalıntısı yok; yalnızca bu harita dosyasındaki tarihçe notu anıyordu. Ders: enum'a değer eklemek, DB'deki CHECK kısıtı için yeni bir Flyway migration gerektirir (Modül 02).
 - `AuthService.register` içinde `token` değişkeni üretiliyor ama kullanılmıyor, ayrıca gereksiz bir `loadUserByUsername` çağrısı var (`AuthService.java:60-62`); sonra `buildAuthResponse` zaten yeni token üretiyor (`:64`). → Modül 06 (fazlalık).
 - `.env.example` içindeki `JWT_SECRET` gerçek bir anahtar gibi uzun/rastgele görünüyor ve `=` çevresinde boşluk var (`.env.example:6`). Örnek dosyada gerçekten kullanılan bir sır olmamalı. → Modül 01.
 - `TestDataSeeder` seed şifresini logluyor (`TestDataSeeder.java:79`) — bilinçli erteleme listende.
