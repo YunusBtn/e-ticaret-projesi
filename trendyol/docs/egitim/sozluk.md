@@ -1,14 +1,19 @@
 # Sözlük
 
-Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 04)
+Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 05)
 
 | Terim | Açıklama | Modül |
 |---|---|---|
 | Annotation processor | Derleme sırasında anotasyonlara bakıp kod üreten araç (Lombok, MapStruct). | 01 |
+| AOP Proxy | Metot çağrısının önüne/arkasına davranış (ör. `@PreAuthorize`, `@Transactional`) ekleyen vekil nesne. | 05 |
 | Auditing | Kaydın ne zaman oluşturulduğu/değiştirildiği bilgisinin otomatik tutulması (`@CreatedDate`, `@LastModifiedDate`). | 03 |
+| Authentication (Kimlik Doğrulama) | İsteği yapanın kim olduğunu doğrulama süreci (başarısızsa 401). | 05 |
+| Authorization (Yetkilendirme) | Kimliği bilinen kullanıcının ilgili kaynağa/işleme yetkisi olup olmadığını denetleme (başarısızsa 403). | 05 |
 | Auto-configuration | Spring Boot'un classpath'e bakıp bean'leri kendiliğinden kurması. | 01 |
 | Base64 | İkili veriyi metin olarak yazma biçimi; JWT anahtarı bu biçimde verilir. | 01 |
+| BCrypt | Tuzlamalı ve maliyet faktörlü tek yönlü şifre özetleme (hashing) algoritması. | 05 |
 | Bean Validation | `@Valid`, `@NotBlank`, `@Positive` gibi anotasyonlarla DTO alanlarını deklaratif doğrulama standardı. | 04 |
+| Bearer Token | `Authorization: Bearer <token>` başlığında taşınan, "taşıyanın yetkili sayıldığı" kimlik bileti. | 05 |
 | BOM (Bill of Materials) | Birbiriyle uyumlu kütüphane sürümlerinin merkezi listesi; Boot'un parent POM'u bunu sağlar. | 01 |
 | Builder deseni | Nesneyi `X.builder().a(..).b(..).build()` ile okunaklı kurma; Lombok `@Builder` üretir. | 03 |
 | Bulk (toplu) güncelleme | Entity yüklemeden doğrudan SQL UPDATE çalıştıran sorgu; auditing ve `@Version` devreye girmez. | 03 |
@@ -18,6 +23,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Commit | Transaction'ı bitirip değişiklikleri kalıcı yapma. | 03 |
 | Component scan | Belirli paketlerdeki `@Component/@Service` vb. sınıfları otomatik bulma. | 01 |
 | Constraint (kısıt) | Veritabanının veriyi doğrulayan kuralı: PK, UNIQUE, FK, CHECK, NOT NULL. | 02 |
+| CSRF | Tarayıcının oturum cookie'sini otomatik göndermesini sömüren saldırı; stateless JWT API'lerde kapalı tutulur. | 05 |
 | `ddl-auto=validate` | Hibernate'in şemayı değiştirmeden yalnızca entity'lerle uyumunu doğrulaması. | 01 |
 | Derived query (türetilmiş sorgu) | Metot adından (`findByNameAndAge`) otomatik üretilen Spring Data sorgusu. | 03 |
 | Dirty checking | Hibernate'in transaction içinde değişen entity'yi fark edip UPDATE yazması. | 03 |
@@ -27,6 +33,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Entity | Bir veritabanı tablosuna eşlenen Java sınıfı (`@Entity`). | 03 |
 | `EnumType.STRING` | Enum'ın veritabanına adıyla yazılması (ORDINAL'ın sessiz kayma riskine karşı). | 03 |
 | Fail fast | Yanlış yapılandırmada sessizce devam etmek yerine hemen hata verip durmak. | 01 |
+| Filter Chain (Filtre Zinciri) | HTTP isteğinin controller'a ulaşmadan önce sırayla geçtiği güvenlik/işlem filtreleri dizisi. | 05 |
 | Flush | Bekleyen entity değişikliklerini SQL olarak veritabanına göndermek (commit değildir). | 03 |
 | Flyway | Şema değişikliklerini numaralı SQL dosyalarıyla uygulayan migration aracı. | 02 |
 | `flyway_schema_history` | Flyway'in hangi migration'ların uygulandığını (ve checksum'larını) tuttuğu tablo. | 02 |
@@ -36,6 +43,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Index (indeks) | Aramayı hızlandıran, yazmayı biraz yavaşlatan veri yapısı; FK için PostgreSQL otomatik açmaz. | 02 |
 | JPA / Hibernate | JPA nesne-ilişkisel eşleme standardı; Hibernate onun uygulaması. | 03 |
 | JPQL | JPA'nın tablolar yerine entity'ler üzerinde çalışan sorgu dili (`@Query` içinde). | 03 |
+| JWT (JSON Web Token) | İmzalı, kendi kendine doğrulanabilen (`header.payload.signature`) kimlik belirteci. | 05 |
 | LAZY | İlişkinin yalnızca erişildiğinde yüklenmesi. | 03 |
 | `LazyInitializationException` | Transaction bittikten sonra LAZY ilişkiye dokunulunca alınan hata. | 03 |
 | Lifecycle callback | Entity yaşam döngüsü olaylarında (`@PrePersist`, `@PreUpdate`) çalışan metot. | 03 |
@@ -55,6 +63,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Persistence context | JPA'nın yönettiği entity'leri bellekte izlediği alan; dirty checking buradan yapılır. | 03 |
 | Pessimistic locking (kötümser kilit) | `SELECT ... FOR UPDATE` ile satırları önceden kilitleme. | 03 |
 | `pom.xml` | Maven'ın proje tarif dosyası (bağımlılıklar, derleme ayarları). | 01 |
+| `@PreAuthorize` | Metot çağrılmadan önce SpEL ifadesiyle (`hasRole('ADMIN')`) yetki denetleyen anotasyon. | 05 |
 | Profil (profile) | Ortama özel ayar seti (dev, test, prod); `SPRING_PROFILES_ACTIVE` ile seçilir. | 01 |
 | Relaxed binding | `SPRING_DATASOURCE_URL` gibi ortam değişkeni adının `spring.datasource.url` ayarına eşlenmesi. | 01 |
 | Repository | Veritabanı erişim arayüzü; Spring Data uygulamasını kendisi üretir. | 03 |
@@ -62,8 +71,10 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Roll-forward | Hatayı geri alarak değil, yeni bir ileri migration'la düzeltme yaklaşımı. | 02 |
 | Scope (bağımlılık kapsamı) | Bir kütüphanenin hangi aşamada kullanılacağı: compile, runtime, test, optional. | 01 |
 | Secret (sır) | Şifre, anahtar gibi sızmaması gereken değer. | 01 |
+| `SecurityContextHolder` | Geçerli isteğin kimlik bilgisini (`Authentication`) tutan thread-local bağlam. | 05 |
 | Soft delete | Kaydı fiziksel silmek yerine `deleted_at` doldurarak "silinmiş" işaretlemek. | 03 |
 | Starter | Bir işi yapmak için gereken kütüphane demetini tek bağımlılıkla getiren Boot paketi. | 01 |
+| Stateless | Sunucunun istemci oturumunu bellekte tutmaması; her isteğin kendi kimliğini taşıması. | 05 |
 | `TIMESTAMP(6)` | Mikrosaniye hassasiyetli, saat dilimsiz zaman damgası tipi (Java'da `LocalDateTime`). | 02 |
 | Transaction | Ya hep ya hiç çalışan işlem birimi; hata olursa değişiklikler geri alınır. | 03 |
 | UNIQUE kısıtı | Aynı değerin iki satırda bulunmasını engelleyen kısıt; yarış durumlarına karşı da korur. | 02 |
