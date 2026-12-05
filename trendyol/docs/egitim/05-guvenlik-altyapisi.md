@@ -122,4 +122,58 @@ HTTP İsteği (Authorization: Bearer <jwt>)
 
 ---
 
+## 5. Alternatifler ve sektör
 
+| Konu | Bu projede | Alternatif | Not |
+|---|---|---|---|
+| Yetki bilgisi | Her istekte DB'den (`loadUserByUsername`) | Rolü JWT claim'ine yazmak (tam stateless) | DB sorgusuz JWT daha hızlıdır ama kullanıcı silindiğinde/rolü değiştiğinde token süresi (15 dk) dolana kadar iptal edilemez. Burada güvenlik/anlık iptal tercih edilmiş. |
+| JWT doğrulama | Özel `JwtFilter` + `jjwt` | `spring-boot-starter-oauth2-resource-server` | Resource Server standart OAuth2/OIDC (Keycloak, Auth0) entegrasyonunda yaygındır; özel JWT akışında `OncePerRequestFilter` + `jjwt` de çok yaygındır. |
+| Filtre kaydı | `JwtFilter` `@Component` + `addFilterBefore` | `@Component` olmadan `@Bean` veya `FilterRegistrationBean.setEnabled(false)` | `@Component` hem Security zincirine hem servlet filtre zincirine eklenebilir; `OncePerRequestFilter` ikinci çalışmayı engellese de servlet kaydını kapatmak daha temizdir. |
+
+---
+
+## 6. Güvenlik ve riskler
+
+| # | Bulgu | Durum | Öneri |
+|---|---|---|---|
+| 1 | **`CustomUserDetailsService` silinmiş kullanıcıyı filtreliyor mu? (Açık bulgu)** | **Evet, filtreliyor (`CustomUserDetailsService.java:21`).** `findByUsernameAndDeletedAtIsNull` kullanıldığı için soft-delete edilmiş kullanıcıların hem yeni girişi hem de eski access token'ları `JwtFilter` aşamasında 401 ile reddedilir. | Doğrulandı; ek işlem gerekmez. |
+| 2 | **Her istekte DB sorgusu (`JwtFilter.java:51`)** | Tasarım tercihi (güvenlik > performans). | Çok yüksek trafikte kullanıcı bilgisi kısa süreli (ör. Caffeine/Redis) önbelleğe alınabilir. |
+| 3 | **Token iptali (logout / şifre değişimi)** | Access token 15 dk boyunca geçerlidir (logout yalnızca refresh token'ı iptal eder, Modül 06). | 15 dk kısa tutulduğu için standart kabul edilir; acil iptal için token blacklist gerekir. |
+| 4 | **`JwtFilter` üzerinde `shouldNotFilter` yok** | `/api/auth/**` isteklerinde header yoksa hemen geçer (`:39-42`), ama yanlışlıkla gönderilmiş bir `Bearer` header'ı varsa doğrular. | Zararsız; istenirse `/api/auth/**` için `shouldNotFilter` eklenebilir. |
+
+---
+
+## 7. Fazlalıklar / eksikler (öneri)
+
+- **`JwtFilter` çift kayıt olasılığı:** `@Component` nedeniyle servlet konteyneri de filtreyi tanır; `OncePerRequestFilter` sayesinde istek başına bir kez çalışsa da `FilterRegistrationBean` ile servlet kaydını devre dışı bırakmak (`setEnabled(false)`) best practice'tir (⚠️ doğrulanmalı: Boot 4 varsayılan servlet filter kaydı).
+- **Eksik:** `SecurityConfig` içinde CORS yapılandırması yok. Tarayıcı üzerinden farklı bir origin'den (ör. `localhost:3000` React/Vue frontend) istek atılacaksa CORS hatası alınır.
+- **Eksik:** `JwtService` açılışta `jwt.secret` uzunluğunu doğrulamıyor; kısa anahtar hatası ilk token üretiminde ortaya çıkar (Modül 01'de de belirtildi).
+
+---
+
+## 8. İlgili testler
+
+Bu modül projedeki **en iyi test edilmiş** katmanlardan biridir (`@WebMvcTest` ile 3 test sınıfı):
+
+| Test sınıfı | Test sayısı | Ne kanıtlıyor | Ne kanıtlamıyor |
+|---|---|---|---|
+| `OrderControllerSecurityTest` | 11 | Anonim → 401 JSON; `USER` → admin uçlarında 403; `ADMIN` → 200; `@AuthenticationPrincipal UserPrincipal`'ın servise doğru iletildiğini; `@WithMockUser` kullanılırsa `UserPrincipal` beklenirken `null` gelip 500 oluştuğunu (`:202-208`). | Gerçek JWT imzalama/doğrulama ve `JwtFilter` akışı (`JwtService` mock'lu). |
+| `OrderControllerJwtTest` | 10 | Gerçek `JwtService` ile: geçerli USER/ADMIN token'ları; `Bearer ` öneki yoksa 401; rastgele metin 401; başka anahtarla imzalanmışsa 401; süresi dolmuşsa 401; imzasız (`alg=none`) token 401; `UsernameNotFoundException` (silinmiş/yok kullanıcı) 401; kullanıcı adı uyuşmazlığı 401. | DB'deki `CustomUserDetailsService` sorgusu (mock'lu). |
+| `OrderControllerMethodSecurityTest` | 4 | `@EnableMethodSecurity` açık olduğu için controller'ın bir AOP proxy olduğunu (`AopUtils.isAopProxy`), `@PreAuthorize` kontrolünün doğrudan metot çağrısında `AccessDeniedException` attığını ve `OrderController`'daki tüm uçların güvenlik envanterinin güncel olduğunu. | Diğer controller'ların (`UserController`, `ProductController`, `PaymentController`, `NotificationController`) güvenlik envanteri. |
+
+---
+
+## 9. Mülakat soruları
+
+1. **401 Unauthorized ile 403 Forbidden farkı nedir?**
+   401 kimliğin olmadığını/geçersiz olduğunu (kimlik doğrulama hatası), 403 kimliğin bilindiğini ama yetkinin yetmediğini (yetkilendirme hatası) belirtir.
+2. **Spring Security filtresinde oluşan 401/403 hatası neden doğrudan `@RestControllerAdvice`'a düşmez?**
+   Filtreler `DispatcherServlet`'ten önce çalışır. Bu projede `RestAuthenticationEntryPoint` ve `RestAccessDeniedHandler` içinde `HandlerExceptionResolver` kullanılarak hata MVC katmanındaki `GlobalExceptionHandler`'a yönlendirilir.
+3. **Stateless JWT API'de CSRF neden kapatılır?**
+   CSRF saldırısı tarayıcının cookie'leri otomatik göndermesinden yararlanır. JWT `Authorization: Bearer` başlığında taşındığı için tarayıcı tarafından otomatik eklenmez.
+4. **JWT içindeki payload şifreli midir; neden şifre konmaz?**
+   Hayır, yalnızca Base64Url kodludur ve herkes okuyabilir. İmza yalnızca verinin değiştirilmediğini doğrular, gizlilik sağlamaz.
+5. **`@EnableMethodSecurity` kapatılırsa ne olur?**
+   URL kuralları (`SecurityConfig`) çalışmaya devam eder ama controller/servis metotlarındaki `@PreAuthorize` anotasyonları hiç çalışmaz.
+
+---
