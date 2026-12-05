@@ -177,3 +177,37 @@ Bu modül projedeki **en iyi test edilmiş** katmanlardan biridir (`@WebMvcTest`
    URL kuralları (`SecurityConfig`) çalışmaya devam eder ama controller/servis metotlarındaki `@PreAuthorize` anotasyonları hiç çalışmaz.
 
 ---
+
+## 10. Kendini sına
+
+1. `SecurityConfig.java:49` ve `:50` satırlarının sırası değiştirilirse (`requestMatchers("/api/products/**").hasRole("ADMIN")` önce yazılırsa) ne olur?
+2. `JwtFilter` içinde geçersiz bir token geldiğinde neden `throw new BusinessException(...)` yapmak yerine `SecurityContextHolder.clearContext()` yapıp `filterChain.doFilter` çağrılmaktadır?
+3. `UserPrincipal.getAuthorities()` içinde `"ROLE_"` öneki konmasaydı (`user.getRole().name()` dönülseydi) `hasRole("ADMIN")` çalışır mıydı?
+4. Kullanıcı veritabanından soft-delete edildiğinde (`deletedAt` dolduğunda), 15 dakikalık access token'ı hâlâ geçerli görünse bile bir sonraki istekte neden 401 alır?
+5. `@WithMockUser(roles = "USER")` ile `/api/orders/my` ucu çağrıldığında `OrderControllerSecurityTest` neden 500 beklemektedir?
+
+---
+
+## 11. Alıştırma
+
+**Tahmin et, sonra dene (deneyden sonra değişiklikleri geri alın):**
+
+1. `SecurityConfig.java:20` satırındaki `@EnableMethodSecurity` anotasyonunu geçici olarak yorum satırına alın.
+2. **Önce yazılı tahmin edin:** `OrderControllerMethodSecurityTest` ve `OrderControllerSecurityTest` çalıştırıldığında hangileri kalır?
+3. Testleri çalıştırıp sonucu gözlemleyin, ardından anotasyonu **geri açın**.
+
+---
+
+## 12. Kendi cümlelerinle
+
+**4–5 cümleyle** özetleyin: *"İstemci `Authorization: Bearer <token>` başlığıyla korumalı bir uca istek attığında `JwtFilter`, `CustomUserDetailsService`, `SecurityConfig` ve `RestAuthenticationEntryPoint`/`RestAccessDeniedHandler` hangi sırayla ve nasıl iş birliği yapar?"*
+
+---
+
+## Cevaplar
+
+1. `/api/products/**` kuralı `GET /api/products/**` dahil tüm metotları yakalar ve herkes `ADMIN` rolüne zorlanır; herkese açık ürün listeleme/görüntüleme 401/403 alır.
+2. Filtre aşamasında atılan istisnalar `GlobalExceptionHandler`'a ulaşmaz; bağlam temizlenip zincire devam edildiğinde Spring Security isteği kimliksiz görür ve `RestAuthenticationEntryPoint` aracılığıyla 401 JSON üretir.
+3. Hayır. `hasRole("ADMIN")` arka planda `"ROLE_ADMIN"` yetkisini arar; önek yoksa `403 Forbidden` alınır.
+4. `JwtFilter.java:51` her istekte `CustomUserDetailsService.loadUserByUsername` çağırır ve `findByUsernameAndDeletedAtIsNull` (`CustomUserDetailsService.java:21`) silinmiş kullanıcıyı bulamadığı için `UsernameNotFoundException` fırlatır → `JwtFilter` catch bloğu bağlamı temizler → 401 döner.
+5. `@WithMockUser` Spring'in varsayılan `User` nesnesini koyar (`UserPrincipal` değil); `@AuthenticationPrincipal UserPrincipal principal` eşleşmediği için `null` gelir ve serviste `NullPointerException` (500) oluşur (`OrderControllerSecurityTest.java:204-207`).
