@@ -1,6 +1,6 @@
 # Sözlük
 
-Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 03)
+Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 04)
 
 | Terim | Açıklama | Modül |
 |---|---|---|
@@ -8,6 +8,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Auditing | Kaydın ne zaman oluşturulduğu/değiştirildiği bilgisinin otomatik tutulması (`@CreatedDate`, `@LastModifiedDate`). | 03 |
 | Auto-configuration | Spring Boot'un classpath'e bakıp bean'leri kendiliğinden kurması. | 01 |
 | Base64 | İkili veriyi metin olarak yazma biçimi; JWT anahtarı bu biçimde verilir. | 01 |
+| Bean Validation | `@Valid`, `@NotBlank`, `@Positive` gibi anotasyonlarla DTO alanlarını deklaratif doğrulama standardı. | 04 |
 | BOM (Bill of Materials) | Birbiriyle uyumlu kütüphane sürümlerinin merkezi listesi; Boot'un parent POM'u bunu sağlar. | 01 |
 | Builder deseni | Nesneyi `X.builder().a(..).b(..).build()` ile okunaklı kurma; Lombok `@Builder` üretir. | 03 |
 | Bulk (toplu) güncelleme | Entity yüklemeden doğrudan SQL UPDATE çalıştıran sorgu; auditing ve `@Version` devreye girmez. | 03 |
@@ -20,6 +21,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | `ddl-auto=validate` | Hibernate'in şemayı değiştirmeden yalnızca entity'lerle uyumunu doğrulaması. | 01 |
 | Derived query (türetilmiş sorgu) | Metot adından (`findByNameAndAge`) otomatik üretilen Spring Data sorgusu. | 03 |
 | Dirty checking | Hibernate'in transaction içinde değişen entity'yi fark edip UPDATE yazması. | 03 |
+| DTO (Data Transfer Object) | Katmanlar arası ve HTTP istemcisiyle veri taşımak için kullanılan, entity'den ayrı nesne. | 04 |
 | EAGER | İlişkinin her seferinde birlikte yüklenmesi. | 03 |
 | `@EntityGraph` | Bir sorguda hangi ilişkilerin JOIN ile birlikte getirileceğini belirten anotasyon (N+1 çözümü). | 03 |
 | Entity | Bir veritabanı tablosuna eşlenen Java sınıfı (`@Entity`). | 03 |
@@ -41,6 +43,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Lost update | İki işlemin aynı veriyi okuyup birinin diğerinin yazdığını ezmesi. | 03 |
 | `@MappedSuperclass` | Kendi tablosu olmayan, alanlarını alt entity'lere kalıtan taban sınıf. | 03 |
 | MapStruct | Entity ↔ DTO dönüşüm kodunu derleme zamanında üreten kütüphane. | 01 |
+| Mass Assignment | İstemcinin göndermemesi gereken alanları (`role`, `id`) JSON'a ekleyerek nesneye bağlatması zafiyeti. | 04 |
 | Maven | Bağımlılıkları indiren ve projeyi derleyen/paketleyen araç. | 01 |
 | Migration | Veritabanı şemasında yapılan numaralı ve sıralı değişiklik dosyası. | 02 |
 | N+1 problemi | 1 liste sorgusu + her eleman için ek bir ilişki sorgusu çalışması. | 03 |
@@ -55,6 +58,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Profil (profile) | Ortama özel ayar seti (dev, test, prod); `SPRING_PROFILES_ACTIVE` ile seçilir. | 01 |
 | Relaxed binding | `SPRING_DATASOURCE_URL` gibi ortam değişkeni adının `spring.datasource.url` ayarına eşlenmesi. | 01 |
 | Repository | Veritabanı erişim arayüzü; Spring Data uygulamasını kendisi üretir. | 03 |
+| `@RestControllerAdvice` | Tüm controller'lardan fırlatılan istisnaları merkezi olarak yakalayıp JSON'a çeviren bileşen. | 04 |
 | Roll-forward | Hatayı geri alarak değil, yeni bir ileri migration'la düzeltme yaklaşımı. | 02 |
 | Scope (bağımlılık kapsamı) | Bir kütüphanenin hangi aşamada kullanılacağı: compile, runtime, test, optional. | 01 |
 | Secret (sır) | Şifre, anahtar gibi sızmaması gereken değer. | 01 |
