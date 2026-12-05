@@ -39,7 +39,7 @@ class GercekVeritabaniTest extends AbstractIntegrationTest {
     @Autowired JdbcTemplate jdbcTemplate;
 
     private User kullaniciKaydet() {
-        String ek = UUID.randomUUID().toString().substring(0, 8);
+        String ek = UUID.randomUUID().toString().substring(0, 8); //fd5g1d5f6
         return userRepository.save(User.builder()
                 .username("it-" + ek)
                 .email("it-" + ek + "@test.invalid")
@@ -102,7 +102,7 @@ class GercekVeritabaniTest extends AbstractIntegrationTest {
 
         assertThatThrownBy(() -> refreshTokenService.rotate(ilkToken))
                 .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.getErrorType()).isEqualTo(ErrorType.AUTHENTICATION_REQUIRED));
+                          e -> assertThat(e.getErrorType()).isEqualTo(ErrorType.AUTHENTICATION_REQUIRED));
 
         assertThat(aktifTokenSayisi(kullanici.getId())).isZero();
     }
