@@ -1,6 +1,6 @@
 # Sözlük
 
-Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 06)
+Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 07)
 
 | Terim | Açıklama | Modül |
 |---|---|---|
@@ -34,6 +34,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | EAGER | İlişkinin her seferinde birlikte yüklenmesi. | 03 |
 | `@EntityGraph` | Bir sorguda hangi ilişkilerin JOIN ile birlikte getirileceğini belirten anotasyon (N+1 çözümü). | 03 |
 | Entity | Bir veritabanı tablosuna eşlenen Java sınıfı (`@Entity`). | 03 |
+| Enumeration Koruması | Başkasına ait kaynak ile var olmayan kaynak için aynı 404 cevabını vererek ID keşfini önlemek. | 07 |
 | `EnumType.STRING` | Enum'ın veritabanına adıyla yazılması (ORDINAL'ın sessiz kayma riskine karşı). | 03 |
 | Fail fast | Yanlış yapılandırmada sessizce devam etmek yerine hemen hata verip durmak. | 01 |
 | Filter Chain (Filtre Zinciri) | HTTP isteğinin controller'a ulaşmadan önce sırayla geçtiği güvenlik/işlem filtreleri dizisi. | 05 |
@@ -69,6 +70,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | `pom.xml` | Maven'ın proje tarif dosyası (bağımlılıklar, derleme ayarları). | 01 |
 | `@PreAuthorize` | Metot çağrılmadan önce SpEL ifadesiyle (`hasRole('ADMIN')`) yetki denetleyen anotasyon. | 05 |
 | Profil (profile) | Ortama özel ayar seti (dev, test, prod); `SPRING_PROFILES_ACTIVE` ile seçilir. | 01 |
+| Propagation (`REQUIRED`) | `@Transactional` metot başka bir `@Transactional` metodu çağırdığında mevcut transaction'a katılması kuralı. | 07 |
 | Refresh Token Rotasyonu | Her yenilemede eski refresh token'ı tek kullanımlık olarak tüketip aynı aileyle yenisini üretme deseni. | 06 |
 | Relaxed binding | `SPRING_DATASOURCE_URL` gibi ortam değişkeni adının `spring.datasource.url` ayarına eşlenmesi. | 01 |
 | Replay Attack (Yeniden Kullanım) | Daha önce kullanılmış bir token'ın çalınıp tekrar gönderilmesi saldırısı. | 06 |
@@ -79,9 +81,11 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Secret (sır) | Şifre, anahtar gibi sızmaması gereken değer. | 01 |
 | `SecureRandom` | Token/anahtar üretimi için kullanılan kriptografik olarak tahmin edilemez rastgele sayı üreteci. | 06 |
 | `SecurityContextHolder` | Geçerli isteğin kimlik bilgisini (`Authentication`) tutan thread-local bağlam. | 05 |
+| Self-invocation | Bir sınıfın kendi metodunu `this` üzerinden çağırması; Spring AOP proxy'sini (`@Transactional`, `@PreAuthorize`) atlar. | 07 |
 | SHA-256 | Sabit 256-bit (64 hex karakter) özet üreten tek yönlü deterministik hash algoritması. | 06 |
 | Soft delete | Kaydı fiziksel silmek yerine `deleted_at` doldurarak "silinmiş" işaretlemek. | 03 |
 | Starter | Bir işi yapmak için gereken kütüphane demetini tek bağımlılıkla getiren Boot paketi. | 01 |
+| State Machine (Durum Makinesi) | Bir varlığın yalnızca tanımlı kurallara göre bir durumdan diğerine geçebilmesi (`OrderStatus.canTransitionTo`). | 07 |
 | `TIMESTAMP(6)` | Mikrosaniye hassasiyetli, saat dilimsiz zaman damgası tipi (Java'da `LocalDateTime`). | 02 |
 | Token Ailesi (Family) | Tek bir login oturumundan türeyen tüm rotasyonlu refresh token'ları bağlayan ortak `family_id`. | 06 |
 | Transaction | Ya hep ya hiç çalışan işlem birimi; hata olursa değişiklikler geri alınır. | 03 |
