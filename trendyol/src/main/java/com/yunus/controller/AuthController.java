@@ -1,9 +1,6 @@
 package com.yunus.controller;
 
-import com.yunus.dto.auth.LoginRequest;
-import com.yunus.dto.auth.RefreshRequest;
-import com.yunus.dto.auth.RegisterRequest;
-import com.yunus.dto.auth.AuthResponse;
+import com.yunus.dto.auth.*;
 import com.yunus.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -50,5 +47,10 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/oauth2/exchange")
+    public ResponseEntity<AuthResponse> exchangeOAuth2Code(
+            @Valid @RequestBody OAuth2ExchangeRequest request) {
+        return ResponseEntity.ok(authService.exchangeOAuth2Code(request));
+    }
 
 }

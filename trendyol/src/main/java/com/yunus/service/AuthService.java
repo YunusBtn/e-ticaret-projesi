@@ -1,9 +1,6 @@
 package com.yunus.service;
 
-import com.yunus.dto.auth.LoginRequest;
-import com.yunus.dto.auth.RefreshRequest;
-import com.yunus.dto.auth.RegisterRequest;
-import com.yunus.dto.auth.AuthResponse;
+import com.yunus.dto.auth.*;
 import com.yunus.entity.User;
 import com.yunus.enums.Role;
 import com.yunus.exception.BusinessException;
@@ -31,6 +28,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final RefreshTokenService refreshTokenService;
     private final LoginAttemptService loginAttemptService;
+    private final OAuth2ExchangeCodeService exchangeCodeService;
 
 
     public AuthResponse register(RegisterRequest request) {
@@ -76,9 +74,9 @@ public class AuthService {
         try {
             auth = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
-        }catch (AuthenticationException e){
-                loginAttemptService.recordFailure(username);
-                throw e;
+        } catch (AuthenticationException e) {
+            loginAttemptService.recordFailure(username);
+            throw e;
         }
 
         loginAttemptService.recordSuccess(username);
@@ -118,5 +116,7 @@ public class AuthService {
                 .build();
     }
 
+
+    
 
 }

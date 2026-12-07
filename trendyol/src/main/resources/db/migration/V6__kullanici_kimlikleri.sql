@@ -17,7 +17,7 @@ CONSTRAINT user_identities_issuer_subject_key UNIQUE (issuer, subject),
 CONSTRAINT fk_user_identities_user FOREIGN KEY (user_id) REFERENCES trendyol.users (id)
 );
 
-CREATE INDEX idx_user_identities_user_id ON trendyol.user_identities (user_id)
+CREATE INDEX idx_user_identities_user_id ON trendyol.user_identities (user_id);
 
 
 ALTER TABLE trendyol.users
@@ -26,9 +26,3 @@ ALTER TABLE trendyol.users
     UPDATE trendyol.users
     SET email = lower(email)
     where email <> lower(email);
-
-
-
-
-
-)

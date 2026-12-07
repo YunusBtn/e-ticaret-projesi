@@ -22,7 +22,12 @@ public enum ErrorType {
     MALFORMED_REQUEST("İstek okunamadı, lütfen geçerli bir istek gönderin", HttpStatus.BAD_REQUEST),
     METHOD_NOT_ALLOWED("Bu adres için bu HTTP metodu desteklenmiyor", HttpStatus.METHOD_NOT_ALLOWED),
     UNSUPPORTED_MEDIA_TYPE("Desteklenmeyen içerik türü, JSON gönderin", HttpStatus.UNSUPPORTED_MEDIA_TYPE),
-    TOO_MANY_REQUESTS("Çok fazla istek, lütfen daha sonra tekrar deneyin", HttpStatus.TOO_MANY_REQUESTS);
+    TOO_MANY_REQUESTS("Çok fazla istek, lütfen daha sonra tekrar deneyin", HttpStatus.TOO_MANY_REQUESTS),
+    OAUTH2_EMAIL_ALREADY_REGISTERED("Bu e-posta adresiyle kayıtlı bir hesap var. Lütfen şifrenizle giriş yapın", HttpStatus.CONFLICT),
+    OAUTH2_EMAIL_NOT_VERIFIED("Google hesabınızın e-posta adresi doğrulanmamış", HttpStatus.FORBIDDEN),
+    OAUTH2_ACCOUNT_DISABLED("Bu Google hesabına bağlı kullanıcı hesabı kapatılmış", HttpStatus.FORBIDDEN),
+    OAUTH2_INVALID_CODE("Giriş kodu geçersiz veya süresi dolmuş, lütfen tekrar giriş yapın", HttpStatus.UNAUTHORIZED);
+
 
     private final String message;
     private final HttpStatus status;
