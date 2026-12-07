@@ -96,3 +96,60 @@ Saldırganın bir hesabın şifresini saniyede yüzlerce denemeyle bulmaya çal�
 
 ---
 
+## 4. Akış (`POST /api/auth/refresh` — normal vs replay)
+
+```text
+POST /api/auth/refresh { refreshToken: raw }
+  │
+  ▼
+RefreshTokenService.rotate(raw)  [@Transactional(noRollbackFor = BusinessException.class)]
+  ├─ 1. hash = SHA-256(raw) → DB'de ara (yoksa 401)
+  ├─ 2. revokedAt != null || expired || user.deletedAt != null → 401
+  ├─ 3. Atomik UPDATE: markUsed(id, now) WHERE used_at IS NULL AND revoked_at IS NULL
+  │       ├─ etkilenen satır == 1 (normal) ──► aynı familyId ile yeni token kaydet → 200 (yeni access + refresh)
+  │       └─ etkilenen satır == 0 (REPLAY!) ─► revokeFamily(familyId, now) → log.warn → 401
+  │                                            (noRollbackFor sayesinde revokeFamily COMMIT edilir!)
+```
+
+---
+
+## 5. Alternatifler ve sektör
+
+| Konu | Bu projede | Alternatif | Not |
+|---|---|---|---|
+| Brute force deposu | Bellek içi Caffeine | **Redis** (`INCR` + `EXPIRE`) | Birden fazla sunucu örneğinde (horizontal scaling) bellek içi sayaç paylaşılmaz. **Bilinçli erteleme [Faz 6 Redis].** |
+| Refresh token saklama | PostgreSQL (hash'li + family rotasyonu) | Redis (TTL ile otomatik silme) veya OAuth2/OIDC (Keycloak) | PostgreSQL + family rotasyonu OAuth 2.0 Security Best Current Practice (RFC 9700) ile uyumludur. |
+| Refresh token taşıma | JSON gövdesi (`RefreshRequest`) | `HttpOnly; Secure; SameSite` Cookie | Web tarayıcılarında XSS'e karşı `HttpOnly` cookie daha güvenlidir; mobil/genel REST API'lerde JSON gövdesi yaygındır. |
+| Rate limiting kapsamı | Yalnızca kullanıcı adı bazlı | Kullanıcı adı + IP bazlı (Bucket4j / API Gateway) | Tek IP'den binlerce farklı kullanıcı adına deneme (password spraying) için IP limiti de eklenir. |
+
+---
+
+## 6. Güvenlik ve riskler
+
+| # | Bulgu | Durum | Öneri |
+|---|---|---|---|
+| 1 | **`LoginAttemptService` büyük/küçük harf duyarlılığı (açık bulgu):** `username` olduğu gibi anahtar yapılıyor (`LoginAttemptService.java:22,30`). `"ali"` ve `"Ali"` ayrı sayaç tutar. | **Açık bulgu.** PostgreSQL `username = ?` karşılaştırması büyük/küçük harf duyarlı olduğu için mevcut kodda `"Ali"` zaten giriş yapamaz, ama cache farklı varyasyonlarla doldurulabilir ve ileride case-insensitive giriş açılırsa kilit atlatılabilir. | Anahtarı `username.toLowerCase(Locale.ROOT)` ile normalize etmek önerilir. |
+| 2 | **`LoginAttemptService` kilit süresinin her yazmada uzaması (açık bulgu):** `expireAfterWrite(15 dk)` (`:17`) her `merge` çağrısında süreyi sıfırdan başlatır (sliding window). `AuthService.login:72` kilitliyse `isBlocked` ile hemen 429 döndüğü için kilit sonrası normal istekler `recordFailure`'a ulaşmaz; ancak 1.–4. denemelerde pencere sürekli kayar ve eşzamanlı 5.–6. yarışta süre uzayabilir. | **Açık bulgu.** | Sabit kilit süresi isteniyorsa cache değerinde sayaç + `lockedUntil` zamanı tutularak kontrol yapılabilir. |
+| 3 | **Brute force sayacı bellek içi (Caffeine)** | **Bilinçli erteleme [Faz 6 Redis].** Risk: uygulama yeniden başlayınca kilitler sıfırlanır; çoklu sunucuda limit N katına çıkar. | Faz 6'da Redis'e taşınacaktır. |
+| 4 | **`AuthService` arayüzsüz; e-posta küçük harfe çevrilmiyor; şifre değiştirme ucu yok** | **Bilinçli ertelemeler.** | İlgili fazlarda ele alınacaktır. |
+| 5 | **Logout mevcut access token'ı iptal etmez** | Standart JWT ödünleşimi (15 dk kısa ömür). | Acil iptal gerekirse access token blacklist veya `tokenVersion` eklenebilir. |
+
+---
+
+## 7. Fazlalıklar / eksikler (öneri)
+
+- **Ölü kod ve fazladan sorgu (`AuthService.java:60-62`):** `register` içinde `loadUserByUsername` ve `String token = jwtService.generateToken(userDetails)` hiç kullanılmıyor; hemen sonraki satırda `buildAuthResponse` zaten yeni token üretiyor. Silinmesi önerilir.
+- **Süresi dolmuş refresh token temizliği yok:** `refresh_tokens` tablosunda kullanılmış/iptal/süresi dolmuş satırlar birikir (Modül 02'de de not edildi).
+- **Eksik test:** `AuthService` (`register`, `login` + `LoginAttemptService` entegrasyonu, `refresh`, `logout`) ve `AuthController` için birim/HTTP testi yok.
+
+---
+
+## 8. İlgili testler
+
+| Test sınıfı | Test sayısı | Ne kanıtlıyor | Ne kanıtlamıyor |
+|---|---|---|---|
+| `RefreshTokenServiceTest` | 11 | Token yok/iptal/süresi dolmuş/silinmiş kullanıcı → 401; bilinmeyen ile iptal edilmişin **aynı mesajı** verdiğini (`:145-159`); `markUsed == 0` replay durumunda `revokeFamily` çağrılıp yeni token kaydedilmediğini (`:162-178`); başarılı rotasyonda aynı `familyId` + SHA-256 hash + 43 karakter ham token (`:181-209`); her login'de yeni aile (`:217-241`); `logout` ve `revokeAllForUser`. | **`@Transactional(noRollbackFor)` davranışını kanıtlamaz!** Mockito birim testi olduğu için gerçek Spring proxy ve DB rollback çalışmaz; `noRollbackFor` silinse bile bu 11 test geçmeye devam eder! |
+| `LoginAttemptServiceTest` | 4 (biri 6 satırlı `@CsvSource`) | 0–4 arası bloksuz, 5+ bloklu; başarı sayacı sıfırlar; kullanıcılar birbirinden bağımsızdır. | 15 dakikalık TTL süresinin dolmasını (saat enjekte edilmediği için) ve eşzamanlı thread güvenliğini sınamaz. |
+
+---
+
