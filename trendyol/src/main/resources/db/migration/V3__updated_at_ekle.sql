@@ -13,3 +13,5 @@ ALTER TABLE trendyol.orders ALTER COLUMN updated_at SET NOT NULL;
 ALTER TABLE trendyol.notifications ADD COLUMN updated_at TIMESTAMP(6);
 UPDATE trendyol.notifications SET updated_at = COALESCE(created_at, now());
 ALTER TABLE trendyol.notifications ALTER COLUMN updated_at SET NOT NULL;
+
+
