@@ -1,11 +1,12 @@
 # Sözlük
 
-Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 05)
+Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 06)
 
 | Terim | Açıklama | Modül |
 |---|---|---|
 | Annotation processor | Derleme sırasında anotasyonlara bakıp kod üreten araç (Lombok, MapStruct). | 01 |
 | AOP Proxy | Metot çağrısının önüne/arkasına davranış (ör. `@PreAuthorize`, `@Transactional`) ekleyen vekil nesne. | 05 |
+| Atomik koşullu UPDATE | `UPDATE ... WHERE koşul` ile kontrol ve güncellemeyi DB'de tek bölünmez adımda yapmak (yarış koruması). | 06 |
 | Auditing | Kaydın ne zaman oluşturulduğu/değiştirildiği bilgisinin otomatik tutulması (`@CreatedDate`, `@LastModifiedDate`). | 03 |
 | Authentication (Kimlik Doğrulama) | İsteği yapanın kim olduğunu doğrulama süreci (başarısızsa 401). | 05 |
 | Authorization (Yetkilendirme) | Kimliği bilinen kullanıcının ilgili kaynağa/işleme yetkisi olup olmadığını denetleme (başarısızsa 403). | 05 |
@@ -15,8 +16,10 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Bean Validation | `@Valid`, `@NotBlank`, `@Positive` gibi anotasyonlarla DTO alanlarını deklaratif doğrulama standardı. | 04 |
 | Bearer Token | `Authorization: Bearer <token>` başlığında taşınan, "taşıyanın yetkili sayıldığı" kimlik bileti. | 05 |
 | BOM (Bill of Materials) | Birbiriyle uyumlu kütüphane sürümlerinin merkezi listesi; Boot'un parent POM'u bunu sağlar. | 01 |
+| Brute Force (Kaba Kuvvet) | Çok sayıda hızlı şifre denemesiyle hesabı ele geçirmeye çalışan saldırı türü. | 06 |
 | Builder deseni | Nesneyi `X.builder().a(..).b(..).build()` ile okunaklı kurma; Lombok `@Builder` üretir. | 03 |
 | Bulk (toplu) güncelleme | Entity yüklemeden doğrudan SQL UPDATE çalıştıran sorgu; auditing ve `@Version` devreye girmez. | 03 |
+| Caffeine | Java için yüksek performanslı, TTL ve boyut sınırlı bellek içi önbellek (cache) kütüphanesi. | 06 |
 | Cascade | Üst entity'ye yapılan işlemin (kaydet, sil) alt entity'lere de uygulanması. | 03 |
 | Checksum | Bir dosyanın parmak izi; Flyway uygulanmış migration'ın değişip değişmediğini bununla anlar. | 02 |
 | CHECK kısıtı | Bir kolonun değerinin belirli bir koşulu/kümeyi sağlamasını zorlayan veritabanı kuralı. | 02 |
@@ -55,6 +58,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Maven | Bağımlılıkları indiren ve projeyi derleyen/paketleyen araç. | 01 |
 | Migration | Veritabanı şemasında yapılan numaralı ve sıralı değişiklik dosyası. | 02 |
 | N+1 problemi | 1 liste sorgusu + her eleman için ek bir ilişki sorgusu çalışması. | 03 |
+| `noRollbackFor` | Belirli bir `RuntimeException` atıldığında `@Transactional`'ın veritabanı değişikliklerini geri almamasını sağlayan ayar. | 06 |
 | `NUMERIC(p,s)` | Kesin ondalık sayı tipi (para için uygun); p toplam basamak, s virgülden sonraki basamak. | 02 |
 | Optimistic locking (iyimser kilit) | `@Version` ile çakışmayı kilitlemeden, güncelleme anında tespit etme. | 03 |
 | Ortam değişkeni (environment variable) | İşletim sisteminin/konteynerin uygulamaya verdiği ayar değeri; sırlar için kullanılır. | 01 |
@@ -65,17 +69,21 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | `pom.xml` | Maven'ın proje tarif dosyası (bağımlılıklar, derleme ayarları). | 01 |
 | `@PreAuthorize` | Metot çağrılmadan önce SpEL ifadesiyle (`hasRole('ADMIN')`) yetki denetleyen anotasyon. | 05 |
 | Profil (profile) | Ortama özel ayar seti (dev, test, prod); `SPRING_PROFILES_ACTIVE` ile seçilir. | 01 |
+| Refresh Token Rotasyonu | Her yenilemede eski refresh token'ı tek kullanımlık olarak tüketip aynı aileyle yenisini üretme deseni. | 06 |
 | Relaxed binding | `SPRING_DATASOURCE_URL` gibi ortam değişkeni adının `spring.datasource.url` ayarına eşlenmesi. | 01 |
+| Replay Attack (Yeniden Kullanım) | Daha önce kullanılmış bir token'ın çalınıp tekrar gönderilmesi saldırısı. | 06 |
 | Repository | Veritabanı erişim arayüzü; Spring Data uygulamasını kendisi üretir. | 03 |
 | `@RestControllerAdvice` | Tüm controller'lardan fırlatılan istisnaları merkezi olarak yakalayıp JSON'a çeviren bileşen. | 04 |
 | Roll-forward | Hatayı geri alarak değil, yeni bir ileri migration'la düzeltme yaklaşımı. | 02 |
 | Scope (bağımlılık kapsamı) | Bir kütüphanenin hangi aşamada kullanılacağı: compile, runtime, test, optional. | 01 |
 | Secret (sır) | Şifre, anahtar gibi sızmaması gereken değer. | 01 |
+| `SecureRandom` | Token/anahtar üretimi için kullanılan kriptografik olarak tahmin edilemez rastgele sayı üreteci. | 06 |
 | `SecurityContextHolder` | Geçerli isteğin kimlik bilgisini (`Authentication`) tutan thread-local bağlam. | 05 |
+| SHA-256 | Sabit 256-bit (64 hex karakter) özet üreten tek yönlü deterministik hash algoritması. | 06 |
 | Soft delete | Kaydı fiziksel silmek yerine `deleted_at` doldurarak "silinmiş" işaretlemek. | 03 |
 | Starter | Bir işi yapmak için gereken kütüphane demetini tek bağımlılıkla getiren Boot paketi. | 01 |
-| Stateless | Sunucunun istemci oturumunu bellekte tutmaması; her isteğin kendi kimliğini taşıması. | 05 |
 | `TIMESTAMP(6)` | Mikrosaniye hassasiyetli, saat dilimsiz zaman damgası tipi (Java'da `LocalDateTime`). | 02 |
+| Token Ailesi (Family) | Tek bir login oturumundan türeyen tüm rotasyonlu refresh token'ları bağlayan ortak `family_id`. | 06 |
 | Transaction | Ya hep ya hiç çalışan işlem birimi; hata olursa değişiklikler geri alınır. | 03 |
 | UNIQUE kısıtı | Aynı değerin iki satırda bulunmasını engelleyen kısıt; yarış durumlarına karşı da korur. | 02 |
 | `@Version` | Her güncellemede artan sürüm sütunu; eşzamanlı çakışmayı yakalamak için. | 03 |
