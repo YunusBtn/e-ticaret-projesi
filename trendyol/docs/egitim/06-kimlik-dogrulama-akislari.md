@@ -153,3 +153,56 @@ RefreshTokenService.rotate(raw)  [@Transactional(noRollbackFor = BusinessExcepti
 
 ---
 
+## 9. Mülakat soruları
+
+1. **Refresh token rotasyonu ve aile (family) yaklaşımı hangi saldırıyı tespit eder?**
+   Çalınmış refresh token'ın tekrar kullanılmasını (replay attack). Kullanılmış bir token yeniden geldiğinde tüm aile iptal edilerek hem saldırganın hem kullanıcının o oturumu kapatılır.
+2. **`RefreshTokenService.rotate` üzerindeki `@Transactional(noRollbackFor = BusinessException.class)` kaldırılırsa ne olur?**
+   Replay tespit edildiğinde `revokeFamily` çalıştıktan sonra fırlatılan `BusinessException` (`RuntimeException`) transaction'ı rollback eder; aile iptali veritabanına yazılmaz ve saldırganın yeni token'ı geçerli kalır.
+3. **Refresh token veritabanında neden BCrypt yerine SHA-256 ile saklanır?**
+   BCrypt rastgele tuzlu olduğu için DB'de doğrudan aranmaz (`WHERE token_hash = ?`). 256-bit `SecureRandom` token zaten yüksek entropilidir; deterministik SHA-256 hem güvenli hem indekslenebilirdir.
+4. **`markUsed` neden `if (token.getUsedAt() == null)` yerine SQL'de `WHERE used_at IS NULL` ile yapılmaktadır?**
+   İki eşzamanlı isteğin yarış durumunda (race condition) ikisinin de Java tarafında `usedAt == null` okuyup iki yeni token üretmesini önlemek için. Koşullu UPDATE veritabanı düzeyinde atomiktir.
+5. **Bellek içi (Caffeine) brute force korumasının üretimde sınırları nelerdir?**
+   Uygulama yeniden başlayınca sayaçlar sıfırlanır ve yatay ölçeklenmiş (birden fazla instance) sistemde her sunucu kendi sayacını tutar; çözüm Redis gibi ortak bir depodur.
+
+---
+
+## 10. Kendini sına
+
+1. `AuthService.login` içinde `loginAttemptService.isBlocked(username)` kontrolü neden `authenticationManager.authenticate(...)` çağrısından **önce** yapılır?
+2. Bir kullanıcı telefonundan ve bilgisayarından giriş yaptı. Telefondan `logout` çağırırsa bilgisayardaki oturumu kapanır mı? Neden?
+3. `RefreshTokenService.rotate` metodunda `usedAt != null` kontrolü neden `:53-57` `if` bloğunda değil de `:60` `markUsed` sorgusuyla yapılmaktadır?
+4. `RefreshTokenServiceTest` içindeki 11 testin tamamı geçiyorken `@Transactional(noRollbackFor = BusinessException.class)` silinse testler bunu yakalar mı? Neden?
+5. `AuthService.register` içinde `:60-62` satırlarının gereksiz olmasının sebebi nedir?
+
+---
+
+## 11. Alıştırma
+
+**Kağıt-kalem / zihinsel simülasyon (kodu değiştirmeden):**
+
+1. Bir saldırganın kullanıcının refresh token'ı `T1`'i çaldığını varsayın.
+2. Saat 10:00'da saldırgan `T1` ile `/api/auth/refresh` çağırır → `T1.used_at` dolar, yeni `T2` (aynı `family_id`) üretilir.
+3. Saat 10:05'te gerçek kullanıcı `T1` ile `/api/auth/refresh` çağırır.
+4. `RefreshTokenService.rotate` (`:46-68`) satır satır izlendiğinde:
+   - `:53-57` `if` bloğuna girer mi?
+   - `:60` `markUsed` kaç döner?
+   - `:61` `revokeFamily` hangi satırları (`T1` mi, `T2` mi, ikisini birden mi) iptal eder?
+   - Saat 10:06'da saldırgan elindeki `T2` ile `/refresh` çağırırsa hangi satırda ve hangi HTTP koduyla reddedilir?
+
+---
+
+## 12. Kendi cümlelerinle
+
+**4–5 cümleyle** özetleyin: *"Refresh token rotasyonu ve aile (family) mantığı çalınmış bir token'ı nasıl tespit edip durdurur ve bu akışta `noRollbackFor` neden kritik bir rol oynar?"*
+
+---
+
+## Cevaplar
+
+1. Kilitli bir hesap için veritabanına gitmeyi ve CPU yoğun BCrypt şifre karşılaştırmasını yapmayı baştan engellemek için (`AuthService.java:72-73`).
+2. Hayır, kapanmaz. Her login `createForLogin` ile ayrı bir `familyId` üretir (`RefreshTokenService.java:41`). `logout` yalnızca gönderilen token'ın ailesini iptal eder (`:73`).
+3. İki sebebi var: (a) Kullanılmış token geldiğinde yalnızca 401 dönmek yetmez, `revokeFamily` ile tüm aileyi iptal etmek gerekir; (b) `WHERE used_at IS NULL` koşullu UPDATE eşzamanlı iki isteğin yarışını atomik olarak çözer.
+4. Hayır, yakalamaz. `RefreshTokenServiceTest` saf Mockito birim testidir; Spring'in `@Transactional` proxy'si ve gerçek veritabanı transaction'ı çalışmaz. Bunu ancak bir entegrasyon testi (`@SpringBootTest` + Testcontainers) kanıtlayabilir.
+5. `:60`'ta gereksiz bir `loadUserByUsername` SELECT'i yapılır, `:62`'de üretilen `token` değişkeni hiç kullanılmaz ve `:64`'te `buildAuthResponse` zaten yeni access ve refresh token üretir.
