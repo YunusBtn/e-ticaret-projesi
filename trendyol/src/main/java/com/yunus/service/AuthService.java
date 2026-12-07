@@ -117,6 +117,16 @@ public class AuthService {
     }
 
 
-    
+    public AuthResponse exchangeOAuth2Code(OAuth2ExchangeRequest request) {
+
+        Long userId = exchangeCodeService.consume(request.getCode())
+                .orElseThrow(() -> new BusinessException(ErrorType.OAUTH2_INVALID_CODE));
+
+        User user = userRepository.findByIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new BusinessException(ErrorType.OAUTH2_INVALID_CODE));
+
+        return buildAuthResponse(user, "Google ile giriş başarılı");
+    }
+
 
 }
