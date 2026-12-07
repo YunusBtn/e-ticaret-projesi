@@ -1,10 +1,11 @@
 package com.yunus;
 
+import com.yunus.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class TrendyolApplicationTests {
+class TrendyolApplicationTests extends AbstractIntegrationTest {
     @Test
     void contextLoads() {
     }
