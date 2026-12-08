@@ -1,5 +1,6 @@
 package com.yunus.service;
 
+import com.yunus.model.UserPrincipal;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -22,23 +23,23 @@ public class JwtService {
     private Long jwtExpiration;
 
 
-    public String generateToken(UserDetails userDetails) {
+    public String generateToken(UserPrincipal principal) {
         return Jwts.builder()
-                .subject(userDetails.getUsername())
+                .subject(String.valueOf(principal.getId()))
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
                 .signWith(getSignInKey())
                 .compact();
     }
 
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+    public Long extractUserId(String token) {
+        return Long.valueOf(extractClaim(token, Claims::getSubject));
     }
 
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+    public boolean isTokenValid(String token, UserPrincipal principal) {
+        Long userId = extractUserId(token);
+        return userId.equals(principal.getId()) && !isTokenExpired(token);
     }
 
     private boolean isTokenExpired(String token) {
