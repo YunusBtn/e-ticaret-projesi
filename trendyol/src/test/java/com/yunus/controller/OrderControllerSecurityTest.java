@@ -1,8 +1,6 @@
 package com.yunus.controller;
 
-import com.yunus.config.RestAccessDeniedHandler;
-import com.yunus.config.RestAuthenticationEntryPoint;
-import com.yunus.config.SecurityConfig;
+import com.yunus.config.*;
 import com.yunus.dto.order.OrderRequest;
 import com.yunus.dto.order.OrderResponse;
 import com.yunus.entity.User;
@@ -53,6 +51,12 @@ class OrderControllerSecurityTest {
 
     @Autowired
     MockMvc mockMvc;
+
+    @MockitoBean
+    OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
+
+    @MockitoBean
+    OAuth2LoginFailureHandler oAuth2LoginFailureHandler;
 
     @MockitoBean
     OrderService orderService;

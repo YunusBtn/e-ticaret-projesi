@@ -55,9 +55,6 @@ public class AuthService {
         } catch (DataIntegrityViolationException e) {
             throw new BusinessException(ErrorType.DUPLICATE_ENTRY, "Kullanıcı adı veya e-posta adresi");
         }
-        UserDetails userDetails = userDetailsService.loadUserByUsername(savedUser.getUsername());
-
-        String token = jwtService.generateToken(userDetails);
 
         return buildAuthResponse(savedUser, "Kayıt Başarılı");
     }

@@ -1,5 +1,7 @@
 package com.yunus.controller;
 
+import com.yunus.config.OAuth2LoginFailureHandler;      // YENİ
+import com.yunus.config.OAuth2LoginSuccessHandler;      // YENİ
 import com.yunus.config.RestAccessDeniedHandler;
 import com.yunus.config.RestAuthenticationEntryPoint;
 import com.yunus.config.SecurityConfig;
@@ -56,7 +58,7 @@ class OrderControllerJwtTest {
     MockMvc mockMvc;
 
     @Autowired
-    JwtService jwtService;
+    JwtService jwtService;               // gerçek JwtService: token'lar gerçekten imzalanıp doğrulanıyor
 
     @MockitoBean
     CustomUserDetailsService customUserDetailsService;
@@ -64,8 +66,14 @@ class OrderControllerJwtTest {
     @MockitoBean
     OrderService orderService;
 
-    private final UserPrincipal kullanici = principal(1L, Role.USER);
-    private final UserPrincipal admin = principal(2L, Role.ADMIN);
+    @MockitoBean                                         // YENİ: SecurityConfig'in istediği handler'lar
+    OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
+
+    @MockitoBean                                         // YENİ
+    OAuth2LoginFailureHandler oAuth2LoginFailureHandler;
+
+    private final UserPrincipal kullanici = principal(1L, Role.USER);   // id = 1 → token'ın sub'ı "1" olacak
+    private final UserPrincipal admin = principal(2L, Role.ADMIN);      // id = 2 → sub "2"
 
     private static UserPrincipal principal(Long id, Role rol) {
         return new UserPrincipal(User.builder().id(id).username("kullanici-" + id).role(rol).build());
@@ -75,6 +83,7 @@ class OrderControllerJwtTest {
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(base64));
     }
 
+    // Ortak kontrol: istek 401 + JSON gövdeyle reddedilmeli ve controller'a hiç ulaşmamalı
     private void reddedilir(String authorizationBasligi) throws Exception {
         mockMvc.perform(get("/api/orders/my").header(HttpHeaders.AUTHORIZATION, authorizationBasligi))
                 .andExpect(status().isUnauthorized())
@@ -86,7 +95,7 @@ class OrderControllerJwtTest {
     @DisplayName("geçerli USER token'ı: istek geçer ve controller'a filtrenin kurduğu UserPrincipal ulaşır")
     void gecerliToken_kimlikKurulur() throws Exception {
         String token = jwtService.generateToken(kullanici);
-        when(customUserDetailsService.loadUserByUsername("kullanici-1")).thenReturn(kullanici);
+        when(customUserDetailsService.loadUserById(1L)).thenReturn(kullanici);        // DEĞİŞTİ: ada göre değil id'ye göre
 
         mockMvc.perform(get("/api/orders/get/10").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk());
@@ -98,7 +107,7 @@ class OrderControllerJwtTest {
     @DisplayName("geçerli ADMIN token'ı: admin ucu 200 (yetki, token'dan değil kullanıcı kaydından geliyor)")
     void gecerliAdminToken_adminUcu200() throws Exception {
         String token = jwtService.generateToken(admin);
-        when(customUserDetailsService.loadUserByUsername("kullanici-2")).thenReturn(admin);
+        when(customUserDetailsService.loadUserById(2L)).thenReturn(admin);            // DEĞİŞTİ
 
         mockMvc.perform(get("/api/orders/all").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk());
@@ -108,7 +117,7 @@ class OrderControllerJwtTest {
     @DisplayName("geçerli USER token'ı admin ucunda 403 (kimlik var ama yetki yok)")
     void gecerliUserToken_adminUcu403() throws Exception {
         String token = jwtService.generateToken(kullanici);
-        when(customUserDetailsService.loadUserByUsername("kullanici-1")).thenReturn(kullanici);
+        when(customUserDetailsService.loadUserById(1L)).thenReturn(kullanici);        // DEĞİŞTİ
 
         mockMvc.perform(get("/api/orders/all").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isForbidden());
@@ -123,7 +132,7 @@ class OrderControllerJwtTest {
 
         reddedilir(token);
 
-        verify(customUserDetailsService, never()).loadUserByUsername(any());
+        verify(customUserDetailsService, never()).loadUserById(any());                // DEĞİŞTİ
     }
 
     @Test
@@ -131,29 +140,29 @@ class OrderControllerJwtTest {
     void rastgeleMetin_401() throws Exception {
         reddedilir("Bearer bu.bir.token.degil");
 
-        verify(customUserDetailsService, never()).loadUserByUsername(any());
+        verify(customUserDetailsService, never()).loadUserById(any());                // DEĞİŞTİ
     }
 
     @Test
     @DisplayName("başka bir anahtarla imzalanmış token → 401 (imza uyuşmuyor)")
     void yanlisAnahtarlaImzali_401() throws Exception {
         String sahte = Jwts.builder()
-                .subject("kullanici-1")
+                .subject("1")                                    // DEĞİŞTİ: yeni formatta sub = id
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + 900_000))
-                .signWith(anahtar(BASKA_ANAHTAR))
+                .signWith(anahtar(BASKA_ANAHTAR))                // ama yanlış anahtarla imzalı
                 .compact();
 
         reddedilir("Bearer " + sahte);
 
-        verify(customUserDetailsService, never()).loadUserByUsername(any());
+        verify(customUserDetailsService, never()).loadUserById(any());                // DEĞİŞTİ
     }
 
     @Test
     @DisplayName("süresi dolmuş token → 401 (imza doğru olsa bile)")
     void suresiDolmus_401() throws Exception {
         String eski = Jwts.builder()
-                .subject("kullanici-1")
+                .subject("1")                                    // DEĞİŞTİ
                 .issuedAt(new Date(System.currentTimeMillis() - 2 * 60 * 60 * 1000))
                 .expiration(new Date(System.currentTimeMillis() - 60 * 60 * 1000))
                 .signWith(anahtar(TEST_SECRET))
@@ -161,42 +170,60 @@ class OrderControllerJwtTest {
 
         reddedilir("Bearer " + eski);
 
-        verify(customUserDetailsService, never()).loadUserByUsername(any());
+        verify(customUserDetailsService, never()).loadUserById(any());                // DEĞİŞTİ
     }
 
     @Test
     @DisplayName("imzasız token (alg=none saldırısı) → 401")
     void imzasizToken_401() throws Exception {
         String imzasiz = Jwts.builder()
-                .subject("kullanici-2")
+                .subject("2")                                    // DEĞİŞTİ: admin'in id'si; saldırgan admin gibi görünmeye çalışıyor
                 .expiration(new Date(System.currentTimeMillis() + 900_000))
-                .compact();
+                .compact();                                      // signWith yok → imzasız
 
         reddedilir("Bearer " + imzasiz);
 
-        verify(customUserDetailsService, never()).loadUserByUsername(any());
+        verify(customUserDetailsService, never()).loadUserById(any());                // DEĞİŞTİ
     }
 
     @Test
-    @DisplayName("token geçerli ama kullanıcı artık yok (UsernameNotFoundException) → 401")
+    @DisplayName("token geçerli ama kullanıcı artık yok (silinmiş) → 401")
     void kullaniciBulunamadi_401() throws Exception {
         String token = jwtService.generateToken(kullanici);
-        when(customUserDetailsService.loadUserByUsername("kullanici-1"))
+        when(customUserDetailsService.loadUserById(1L))                                // DEĞİŞTİ
                 .thenThrow(new UsernameNotFoundException("yok"));
 
         reddedilir("Bearer " + token);
 
-        verify(customUserDetailsService).loadUserByUsername("kullanici-1");
+        verify(customUserDetailsService).loadUserById(1L);                            // DEĞİŞTİ
     }
 
     @Test
-    @DisplayName("token başka bir kullanıcıya ait çıkarsa (ad uyuşmuyor) → 401")
-    void tokenKullaniciAdiUyusmuyor_401() throws Exception {
-        String token = jwtService.generateToken(kullanici);
+    @DisplayName("token'daki id ile yüklenen kullanıcının id'si uyuşmuyorsa → 401")
+    void tokenKimligiUyusmuyor_401() throws Exception {                               // DEĞİŞTİ: ad değil id karşılaştırılıyor
+        String token = jwtService.generateToken(kullanici);                          // sub = "1"
         UserPrincipal baskasi = new UserPrincipal(
                 User.builder().id(9L).username("baska-biri").role(Role.USER).build());
-        when(customUserDetailsService.loadUserByUsername("kullanici-1")).thenReturn(baskasi);
+        when(customUserDetailsService.loadUserById(1L)).thenReturn(baskasi);         // id=1 istendi, id=9 geldi
 
-        reddedilir("Bearer " + token);
+        reddedilir("Bearer " + token);                                               // isTokenValid: 1 ≠ 9 → false
+    }
+
+    @Test
+    @DisplayName("eski formattaki token (sub = kullanıcı adı) → 401, 500 değil")
+    void eskiFormatToken_401() throws Exception {                                     // YENİ TEST
+        // Adım 10'dan önce üretilmiş bir token'ı taklit ediyoruz: imza DOĞRU, süre DOLMAMIŞ,
+        // ama sub alanında id yerine kullanıcı adı var.
+        String eskiFormat = Jwts.builder()
+                .subject("kullanici-1")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 900_000))
+                .signWith(anahtar(TEST_SECRET))
+                .compact();
+
+        // Long.valueOf("kullanici-1") → NumberFormatException → filtrenin catch'i yakalar → kimlik kurulmaz → 401
+        reddedilir("Bearer " + eskiFormat);
+
+        verify(customUserDetailsService, never()).loadUserById(any());
     }
 }
