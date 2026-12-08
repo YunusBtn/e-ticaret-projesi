@@ -1,0 +1,7 @@
+# IntelliJ proje ayarları: kişiye özel, paylaşılmaz
+.idea/
+*.iml
+
+# İşletim sistemi dosyaları
+Thumbs.db
+.DS_Store
