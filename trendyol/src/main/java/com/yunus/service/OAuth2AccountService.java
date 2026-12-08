@@ -7,6 +7,7 @@ import com.yunus.exception.BusinessException;
 import com.yunus.exception.ErrorType;
 import com.yunus.repository.UserIdentityRepository;
 import com.yunus.repository.UserRepository;
+import com.yunus.util.EmailNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -45,7 +46,7 @@ public class OAuth2AccountService {
             throw new BusinessException(ErrorType.OAUTH2_EMAIL_NOT_VERIFIED);
         }
 
-        String email = oidcUser.getEmail().trim().toLowerCase(Locale.ROOT);
+        String email = EmailNormalizer.normalize(oidcUser.getEmail());
 
         if (userRepository.existsByEmail(email)) {
             throw new BusinessException(ErrorType.OAUTH2_EMAIL_ALREADY_REGISTERED);

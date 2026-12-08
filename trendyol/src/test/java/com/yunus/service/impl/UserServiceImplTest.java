@@ -8,6 +8,7 @@ import com.yunus.exception.ErrorType;
 import com.yunus.mapper.UserMapper;
 import com.yunus.repository.NotificationRepository;
 import com.yunus.repository.OrderRepository;
+import com.yunus.repository.UserIdentityRepository;
 import com.yunus.repository.UserRepository;
 import com.yunus.service.RefreshTokenService;
 import com.yunus.service.UserServiceImpl;
@@ -53,6 +54,9 @@ class UserServiceImplTest {
 
     private static final String ESKI_SIFRE_HASH = "eski-hash";
     private static final String YENI_SIFRE_HASH = "yeni-rastgele-hash";
+
+    @Mock
+    UserIdentityRepository userIdentityRepository;
 
     @Mock
     UserRepository userRepository;
@@ -175,6 +179,7 @@ class UserServiceImplTest {
 
             verify(userRepository, never()).findAllByRoleForUpdate(any());
             verify(userRepository).findByIdAndDeletedAtIsNull(any());
+            verify(userIdentityRepository).deleteByUserId(HEDEF_ID);
         }
 
         @Test
@@ -261,6 +266,7 @@ class UserServiceImplTest {
             anonimlestiDogrula(hedef);
             verify(notificationRepository).deleteByUserId(HEDEF_ID);
             verify(refreshTokenService).revokeAllForUser(HEDEF_ID);
+            verify(userIdentityRepository).deleteByUserId(HEDEF_ID);
         }
     }
 }

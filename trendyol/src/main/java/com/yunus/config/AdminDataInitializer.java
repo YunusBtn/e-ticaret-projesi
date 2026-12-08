@@ -3,6 +3,7 @@ package com.yunus.config;
 import com.yunus.entity.User;
 import com.yunus.enums.Role;
 import com.yunus.repository.UserRepository;
+import com.yunus.util.EmailNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,7 +40,7 @@ public class AdminDataInitializer implements CommandLineRunner {
 
         User admin = User.builder()
                 .username(adminUsername)
-                .email(adminEmail)
+                .email(EmailNormalizer.normalize(adminEmail))
                 .password(passwordEncoder.encode(adminPassword))
                 .role(Role.ADMIN)
                 .build();

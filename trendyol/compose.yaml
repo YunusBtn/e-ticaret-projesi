@@ -39,6 +39,9 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:?ADMIN_USERNAME .env içinde tanımlı değil}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL .env içinde tanımlı değil}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD .env içinde tanımlı değil}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID .env içinde tanımlı değil}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET .env içinde tanımlı değil}
+      OAUTH2_REDIRECT_URI: ${OAUTH2_REDIRECT_URI:-http://localhost:3000/oauth2/callback}
       JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Istanbul
       TZ: Europe/Istanbul
     ports:

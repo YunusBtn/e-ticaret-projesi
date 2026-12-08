@@ -26,7 +26,8 @@ public enum ErrorType {
     OAUTH2_EMAIL_ALREADY_REGISTERED("Bu e-posta adresiyle kayıtlı bir hesap var. Lütfen şifrenizle giriş yapın", HttpStatus.CONFLICT),
     OAUTH2_EMAIL_NOT_VERIFIED("Google hesabınızın e-posta adresi doğrulanmamış", HttpStatus.FORBIDDEN),
     OAUTH2_ACCOUNT_DISABLED("Bu Google hesabına bağlı kullanıcı hesabı kapatılmış", HttpStatus.FORBIDDEN),
-    OAUTH2_INVALID_CODE("Giriş kodu geçersiz veya süresi dolmuş, lütfen tekrar giriş yapın", HttpStatus.UNAUTHORIZED);
+    OAUTH2_INVALID_CODE("Giriş kodu geçersiz veya süresi dolmuş, lütfen tekrar giriş yapın", HttpStatus.UNAUTHORIZED),
+    CURRENT_PASSWORD_INVALID("Mevcut şifre hatalı veya girilmedi", HttpStatus.BAD_REQUEST);
 
 
     private final String message;

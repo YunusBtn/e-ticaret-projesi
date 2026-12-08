@@ -2,6 +2,7 @@ package com.yunus.service;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Ticker;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -16,10 +17,20 @@ public class OAuth2ExchangeCodeService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    private final Cache<String, Long> codes = Caffeine.newBuilder()
-            .expireAfterWrite(CODE_TTL)
-            .maximumSize(10_000)
-            .build();
+    private final Cache<String, Long> codes;
+
+    public OAuth2ExchangeCodeService() {
+        this(Ticker.systemTicker());
+    }
+
+
+    OAuth2ExchangeCodeService(Ticker ticker) {
+        this.codes = Caffeine.newBuilder()
+                .expireAfterWrite(CODE_TTL)
+                .maximumSize(10_000)
+                .ticker(ticker)
+                .build();
+    }
 
     public String issue(Long userId) {
         byte[] bytes = new byte[32];

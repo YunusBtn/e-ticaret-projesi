@@ -1,6 +1,7 @@
 package com.yunus.controller;
 
 import com.yunus.dto.common.PageResponse;
+import com.yunus.dto.user.ChangePasswordRequest;
 import com.yunus.dto.user.UserCreateRequest;
 import com.yunus.dto.user.UserResponse;
 import com.yunus.dto.user.UserUpdateRequest;
@@ -46,8 +47,8 @@ public class UserController {
     @PutMapping("/update/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> updateUser(
-             @PathVariable Long id,
-             @Valid @RequestBody UserUpdateRequest request) {
+            @PathVariable Long id,
+            @Valid @RequestBody UserUpdateRequest request) {
         UserResponse response = userService.updateUser(id, request);
         return ResponseEntity.ok(response);
     }
@@ -68,6 +69,17 @@ public class UserController {
     public ResponseEntity<PageResponse<UserResponse>> getAllUsers(
             @ParameterObject @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
         return ResponseEntity.ok(userService.getAllUsers(pageable));
-
     }
+
+
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changePassword(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        userService.changePassword(principal.getId(), request);
+        return ResponseEntity.noContent().build();
+    }
+
+
 }

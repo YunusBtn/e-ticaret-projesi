@@ -47,7 +47,7 @@ Spring Security filtreleri, `DispatcherServlet`'ten (dolayısıyla Controller ve
 |---|---|---|
 | `:19-22` | `@Configuration`, `@EnableMethodSecurity`, `@EnableWebSecurity` | Güvenlik zincirini ve `@PreAuthorize` desteğini açar. `@EnableMethodSecurity` olmasaydı controller'lardaki `@PreAuthorize("hasRole('ADMIN')")` anotasyonları **sessizce görmezden gelinirdi** (yetkisiz kullanıcılar admin uçlarına girerdi!). |
 | `:29-30` | `@Value("${springdoc.swagger-ui.enabled:false}")` | Swagger'ın açık olup olmadığını okur; varsayılan `false`. |
-| `:32-35` | `passwordEncoder()` → `BCryptPasswordEncoder(12)` | Şifre hash'leme bean'i. Hem kayıt sırasında (`AuthService`) hem giriş doğrulamasında (`AuthenticationManager`) kullanılır. |
+| `:32-35` | `passwordEncoder()` → `BCryptPasswordEncoder(12)` | Şifre hash'leme bean'i. Hem kayıt sırasında (`AuthServiceImpl`) hem giriş doğrulamasında (`AuthenticationManager`) kullanılır. |
 | `:41` | `.csrf(csrf -> csrf.disable())` | Stateless JWT API olduğu için CSRF kapatılır; açık kalsaydı POST/PATCH/DELETE istekleri CSRF token olmadan 403 alırdı. |
 | `:43-46` | `if (swaggerEnabled) { ... permitAll(); }` | Yalnızca `dev` profilinde Swagger URL'lerini açar; üretimde kapalı kalır. |
 | `:48` | `.requestMatchers("/api/auth/**").permitAll()` | Login, register, refresh, logout uçları token'sız erişime açıktır. |
@@ -56,7 +56,7 @@ Spring Security filtreleri, `DispatcherServlet`'ten (dolayısıyla Controller ve
 | `:54-56` | `.exceptionHandling(...)` | 403 (`RestAccessDeniedHandler`) ve 401 (`RestAuthenticationEntryPoint`) için JSON hata köprülerini bağlar. |
 | `:58-59` | `SessionCreationPolicy.STATELESS` | Sunucu `HttpSession` oluşturmaz ve kullanmaz. |
 | `:61` | `.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)` | `JwtFilter`'ı standart kullanıcı adı/şifre filtresinin önüne koyar; böylece her istekte önce JWT kontrol edilir. |
-| `:65-68` | `authenticationManager(...)` | `AuthService.login`'de kullanıcı adı/şifre doğrulamasını tetiklemek için bean olarak dışa açılır. |
+| `:65-68` | `authenticationManager(...)` | `AuthServiceImpl.login`'de kullanıcı adı/şifre doğrulamasını tetiklemek için bean olarak dışa açılır. |
 
 ### 3.2 `JwtFilter.java` (`OncePerRequestFilter`)
 

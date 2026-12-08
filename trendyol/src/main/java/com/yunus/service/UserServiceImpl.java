@@ -2,6 +2,7 @@ package com.yunus.service;
 
 
 import com.yunus.dto.common.PageResponse;
+import com.yunus.dto.user.ChangePasswordRequest;
 import com.yunus.dto.user.UserCreateRequest;
 import com.yunus.dto.user.UserResponse;
 import com.yunus.dto.user.UserUpdateRequest;
@@ -14,7 +15,9 @@ import com.yunus.mapper.UserMapper;
 import com.yunus.model.UserPrincipal;
 import com.yunus.repository.NotificationRepository;
 import com.yunus.repository.OrderRepository;
+import com.yunus.repository.UserIdentityRepository;
 import com.yunus.repository.UserRepository;
+import com.yunus.util.EmailNormalizer;
 import com.yunus.util.PageableValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,13 +47,17 @@ public class UserServiceImpl implements UserService {
     private final NotificationRepository notificationRepository;
     private final OrderRepository orderRepository;
     private final RefreshTokenService refreshTokenService;
+    private final UserIdentityRepository  userIdentityRepository;
 
     @Override
     public UserResponse createUser(UserCreateRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        String email = EmailNormalizer.normalize(request.getEmail());
+
+        if (userRepository.existsByEmail(email)) {
             throw new BusinessException(ErrorType.DUPLICATE_ENTRY, "e-posta adresi");
         }
         User user = userMapper.toEntity(request);
+        user.setEmail(email);
         user.setRole(request.getRole() != null ? request.getRole() : Role.USER);
 
         user.setPassword(passwordEncoder.encode(request.getPassword()));
@@ -88,12 +95,14 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserResponse updateUser(Long id, UserUpdateRequest request) {
         User existingUser = findActiveUserOrThrow(id);
+        String email = EmailNormalizer.normalize(request.getEmail());
+
 
         if (userRepository.existsByUsernameAndIdNot(request.getUsername(), id)) {
             throw new BusinessException(ErrorType.DUPLICATE_ENTRY, "Kullanıcı adı");
         }
 
-        if (userRepository.existsByEmailAndIdNot(request.getEmail(), id)) {
+        if (userRepository.existsByEmailAndIdNot(email, id)) {
             throw new BusinessException(ErrorType.DUPLICATE_ENTRY, "e-posta adresi");
         }
 
@@ -104,7 +113,7 @@ public class UserServiceImpl implements UserService {
         }
 
         existingUser.setUsername(request.getUsername());
-        existingUser.setEmail(request.getEmail());
+        existingUser.setEmail(email);
 
         if (request.getRole() != null) {
             existingUser.setRole(request.getRole());
@@ -147,7 +156,25 @@ public class UserServiceImpl implements UserService {
 
 
         notificationRepository.deleteByUserId(id);
+        userIdentityRepository.deleteByUserId(id);
         refreshTokenService.revokeAllForUser(id);
+
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        User user = findActiveUserOrThrow(userId);
+        String currentHash = user.getPassword();
+        if (currentHash != null) {
+            String current = request.getCurrentPassword();
+            if (current == null || !passwordEncoder.matches(current, currentHash)) {
+                throw new BusinessException(ErrorType.CURRENT_PASSWORD_INVALID);
+            }
+        }
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        refreshTokenService.revokeAllForUser(userId);
+
     }
 
     private boolean isLastAdmin(User user) {

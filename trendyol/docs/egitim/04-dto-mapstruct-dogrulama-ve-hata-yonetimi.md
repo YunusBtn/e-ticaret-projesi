@@ -190,7 +190,7 @@ Tüm mapper'lar `@Mapper(componentModel = "spring")` kullanır:
 ## Cevaplar
 
 1. `"Kayıt bulunamadıSipariş bulunamadı, id: 10"` üretir. Çünkü `BusinessException.java:16` `errorType.getMessage() + detail` yapar, arada boşluk veya ayraç yoktur.
-2. Hayır. `RegisterRequest` içinde `role` alanı yoktur; Jackson bilinmeyen alanı yok sayar (veya `AuthService.register` sabit `Role.USER` atar, `AuthService.java:49`).
+2. Hayır. `RegisterRequest` içinde `role` alanı yoktur; Jackson bilinmeyen alanı yok sayar (veya `AuthServiceImpl.register` sabit `Role.USER` atar, `AuthService.java:49`).
 3. Parametre çözümleme ve tip dönüşümü Spring MVC tarafından `@PreAuthorize` AOP kontrolünden önce çalıştırılır (`OrderControllerHttpTest.java:206-212`).
 4. `fieldErrors` (`Map<String, String>`) alanı dolar (`GlobalExceptionHandler.java:104-115`).
 5. Hayır, reddedilir. `@DecimalMin(value = "0.0", inclusive = false)` (`ProductRequest.java:20`) `0.0` değerini de hariç tutar.

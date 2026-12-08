@@ -47,7 +47,7 @@ Saldırganın bir hesabın şifresini saniyede yüzlerce denemeyle bulmaya çal�
 | `:40-43` | `POST /api/auth/refresh` | `@Valid RefreshRequest` → `authService.refresh` → `200 OK` + `AuthResponse`. |
 | `:46-51` | `POST /api/auth/logout` | `@Valid RefreshRequest` → `authService.logout` → `204 No Content`. |
 
-### 3.2 `AuthService.java`
+### 3.2 `AuthServiceImpl.java`
 
 **`register(RegisterRequest)` (`:36-65`):**
 - `:37-43` `existsByUsername` ve `existsByEmail` ile hızlı ön kontrol; doluysa `409 DUPLICATE_ENTRY`.
@@ -131,7 +131,7 @@ RefreshTokenService.rotate(raw)  [@Transactional(noRollbackFor = BusinessExcepti
 | 1 | **`LoginAttemptService` büyük/küçük harf duyarlılığı (açık bulgu):** `username` olduğu gibi anahtar yapılıyor (`LoginAttemptService.java:22,30`). `"ali"` ve `"Ali"` ayrı sayaç tutar. | **Açık bulgu.** PostgreSQL `username = ?` karşılaştırması büyük/küçük harf duyarlı olduğu için mevcut kodda `"Ali"` zaten giriş yapamaz, ama cache farklı varyasyonlarla doldurulabilir ve ileride case-insensitive giriş açılırsa kilit atlatılabilir. | Anahtarı `username.toLowerCase(Locale.ROOT)` ile normalize etmek önerilir. |
 | 2 | **`LoginAttemptService` kilit süresinin her yazmada uzaması (açık bulgu):** `expireAfterWrite(15 dk)` (`:17`) her `merge` çağrısında süreyi sıfırdan başlatır (sliding window). `AuthService.login:72` kilitliyse `isBlocked` ile hemen 429 döndüğü için kilit sonrası normal istekler `recordFailure`'a ulaşmaz; ancak 1.–4. denemelerde pencere sürekli kayar ve eşzamanlı 5.–6. yarışta süre uzayabilir. | **Açık bulgu.** | Sabit kilit süresi isteniyorsa cache değerinde sayaç + `lockedUntil` zamanı tutularak kontrol yapılabilir. |
 | 3 | **Brute force sayacı bellek içi (Caffeine)** | **Bilinçli erteleme [Faz 6 Redis].** Risk: uygulama yeniden başlayınca kilitler sıfırlanır; çoklu sunucuda limit N katına çıkar. | Faz 6'da Redis'e taşınacaktır. |
-| 4 | **`AuthService` arayüzsüz; e-posta küçük harfe çevrilmiyor; şifre değiştirme ucu yok** | **Bilinçli ertelemeler.** | İlgili fazlarda ele alınacaktır. |
+| 4 | **`AuthServiceImpl` arayüzsüz; e-posta küçük harfe çevrilmiyor; şifre değiştirme ucu yok** | **Bilinçli ertelemeler.** | İlgili fazlarda ele alınacaktır. |
 | 5 | **Logout mevcut access token'ı iptal etmez** | Standart JWT ödünleşimi (15 dk kısa ömür). | Acil iptal gerekirse access token blacklist veya `tokenVersion` eklenebilir. |
 
 ---
@@ -140,7 +140,7 @@ RefreshTokenService.rotate(raw)  [@Transactional(noRollbackFor = BusinessExcepti
 
 - **Ölü kod ve fazladan sorgu (`AuthService.java:60-62`):** `register` içinde `loadUserByUsername` ve `String token = jwtService.generateToken(userDetails)` hiç kullanılmıyor; hemen sonraki satırda `buildAuthResponse` zaten yeni token üretiyor. Silinmesi önerilir.
 - **Süresi dolmuş refresh token temizliği yok:** `refresh_tokens` tablosunda kullanılmış/iptal/süresi dolmuş satırlar birikir (Modül 02'de de not edildi).
-- **Eksik test:** `AuthService` (`register`, `login` + `LoginAttemptService` entegrasyonu, `refresh`, `logout`) ve `AuthController` için birim/HTTP testi yok.
+- **Eksik test:** `AuthServiceImpl` (`register`, `login` + `LoginAttemptService` entegrasyonu, `refresh`, `logout`) ve `AuthController` için birim/HTTP testi yok.
 
 ---
 
@@ -170,11 +170,11 @@ RefreshTokenService.rotate(raw)  [@Transactional(noRollbackFor = BusinessExcepti
 
 ## 10. Kendini sına
 
-1. `AuthService.login` içinde `loginAttemptService.isBlocked(username)` kontrolü neden `authenticationManager.authenticate(...)` çağrısından **önce** yapılır?
+1. `AuthServiceImpl.login` içinde `loginAttemptService.isBlocked(username)` kontrolü neden `authenticationManager.authenticate(...)` çağrısından **önce** yapılır?
 2. Bir kullanıcı telefonundan ve bilgisayarından giriş yaptı. Telefondan `logout` çağırırsa bilgisayardaki oturumu kapanır mı? Neden?
 3. `RefreshTokenService.rotate` metodunda `usedAt != null` kontrolü neden `:53-57` `if` bloğunda değil de `:60` `markUsed` sorgusuyla yapılmaktadır?
 4. `RefreshTokenServiceTest` içindeki 11 testin tamamı geçiyorken `@Transactional(noRollbackFor = BusinessException.class)` silinse testler bunu yakalar mı? Neden?
-5. `AuthService.register` içinde `:60-62` satırlarının gereksiz olmasının sebebi nedir?
+5. `AuthServiceImpl.register` içinde `:60-62` satırlarının gereksiz olmasının sebebi nedir?
 
 ---
 

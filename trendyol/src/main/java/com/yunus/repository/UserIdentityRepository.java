@@ -11,5 +11,6 @@ public interface UserIdentityRepository extends JpaRepository<UserIdentity, Long
     @EntityGraph(attributePaths = "user")
     Optional<UserIdentity> findByIssuerAndSubject(String issuer, String subject);
 
+    void  deleteByUserId(Long userId);
 
 }

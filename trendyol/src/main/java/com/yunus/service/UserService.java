@@ -1,6 +1,7 @@
 package com.yunus.service;
 
 import com.yunus.dto.common.PageResponse;
+import com.yunus.dto.user.ChangePasswordRequest;
 import com.yunus.dto.user.UserCreateRequest;
 import com.yunus.dto.user.UserResponse;
 import com.yunus.dto.user.UserUpdateRequest;
@@ -17,5 +18,6 @@ public interface UserService {
     PageResponse<UserResponse> getAllUsers(Pageable pageable);
 
     void deleteUser(Long id, Long successorId);
+    void  changePassword(Long userId, ChangePasswordRequest request);
 
 }

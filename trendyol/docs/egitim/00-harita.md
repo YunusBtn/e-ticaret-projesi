@@ -182,7 +182,7 @@ Bilinen açık bulgulara ilişkin ilk gözlemler aşağıdadır. Kesin değerlen
 ### Ek gözlemler (öneri olarak, ilgili modülde detaylanacak)
 
 - ~~`PaymentMethod` enum'unda `PayTR` vardı~~ **ÇÖZÜLDÜ (Modül 02'de doğrulandı):** `PayTR` enum'dan kaldırıldı; `PaymentMethod.java:4` artık `CREDIT_CARD, BANK_TRANSFER` ve V1'deki CHECK kısıtıyla (`V1__baslangic_semasi.sql:59`) birebir aynı. Projede (kod, test, DTO, Swagger, migration) başka `PayTR` kalıntısı yok; yalnızca bu harita dosyasındaki tarihçe notu anıyordu. Ders: enum'a değer eklemek, DB'deki CHECK kısıtı için yeni bir Flyway migration gerektirir (Modül 02).
-- `AuthService.register` içinde `token` değişkeni üretiliyor ama kullanılmıyor, ayrıca gereksiz bir `loadUserByUsername` çağrısı var (`AuthService.java:60-62`); sonra `buildAuthResponse` zaten yeni token üretiyor (`:64`). → Modül 06 (fazlalık).
+- `AuthServiceImpl.register` içinde `token` değişkeni üretiliyor ama kullanılmıyor, ayrıca gereksiz bir `loadUserByUsername` çağrısı var (`AuthService.java:60-62`); sonra `buildAuthResponse` zaten yeni token üretiyor (`:64`). → Modül 06 (fazlalık).
 - `.env.example` içindeki `JWT_SECRET` gerçek bir anahtar gibi uzun/rastgele görünüyor ve `=` çevresinde boşluk var (`.env.example:6`). Örnek dosyada gerçekten kullanılan bir sır olmamalı. → Modül 01.
 - `TestDataSeeder` seed şifresini logluyor (`TestDataSeeder.java:79`) — bilinçli erteleme (Faz 9 Observability kapsamında ele alınacak).
 - `application.properties:7` `jwt.expiration` için varsayılan değer yok (refresh için var, `:30`) → ortam değişkeni eksikse uygulama açılmaz. → Modül 01.
