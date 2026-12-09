@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Derle ve test et
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: trendyol
+
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v7
+
+      - name: Java 21 (Temurin) kur + Maven önbelleği
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Derle ve testleri koş
+        run: ./mvnw -B -ntp verify
