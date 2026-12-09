@@ -57,7 +57,6 @@
         </dependency>
 
 
-
         <!-- Boot 4'te Spring MVC'nin asıl starter'ı: eski adı spring-boot-starter-web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -87,7 +86,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
-
 
 
         <dependency>
@@ -259,8 +257,10 @@
                 <artifactId>maven-surefire-plugin</artifactId>     <!-- sürüm yok: Spring Boot parent yönetiyor -->
                 <configuration>
 
+                    <!-- -Xshare:off : test JVM'inde Class Data Sharing'i kapatır; Mockito agent'ı
+      bootstrap classpath'e eklediği için çıkan "Sharing is only supported..." uyarısını önler -->
                     <!--suppress UnresolvedMavenProperty -->   <!-- IntelliJ'e: bu özellik build sırasında üretiliyor, uyarma -->
-                    <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+                    <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
                 </configuration>
             </plugin>
         </plugins>
