@@ -18,3 +18,9 @@ updates:
     directory: /trendyol
     schedule:
       interval: weekly
+    # Java 21 bilinçli bir karar: Dependabot Java ana sürümünü yükseltmeyi önermesin
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
+      - dependency-name: maven
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
