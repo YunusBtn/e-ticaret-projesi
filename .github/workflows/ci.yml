@@ -49,14 +49,7 @@ jobs:
           username: ${{ github.actor }}            # push'u tetikleyen kullanıcı
           password: ${{ secrets.GITHUB_TOKEN }}    # GitHub'ın her koşuya verdiği geçici token; secret eklemene gerek yok
 
-      - name: Image adı ve etiketleri
-        id: meta                                   # sonraki adım çıktısına bu adla ulaşacak
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository }} # ghcr.io/yunusbtn/e-ticaret-projesi (küçük harfe çevrilir)
-          tags: |
-            type=sha                               # her commit'e özel: sha-c88e25c gibi
-            type=raw,value=latest,enable={{is_default_branch}}   # 'latest' sadece main'de
+
       - name: Image adı ve etiketleri
         id: meta                                   # sonraki adım çıktısına bu adla ulaşacak
         uses: docker/metadata-action@v6
