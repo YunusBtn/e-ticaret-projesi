@@ -1,0 +1,20 @@
+version: 2                                  # dependabot.yml formatının sürümü (hep 2)
+updates:
+  - package-ecosystem: maven                # pom.xml'deki Java kütüphaneleri
+    directory: /trendyol                    # pom.xml'in bulunduğu klasör
+    schedule:
+      interval: weekly                      # haftada bir kontrol
+    groups:
+      maven-minor-patch:                    # küçük güncellemeleri tek PR'da topla
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions       # ci.yml'deki action'lar
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker               # Dockerfile'daki temel image'lar
+    directory: /trendyol
+    schedule:
+      interval: weekly
