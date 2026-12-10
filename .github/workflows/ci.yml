@@ -57,7 +57,16 @@ jobs:
           tags: |
             type=sha                               # her commit'e özel: sha-c88e25c gibi
             type=raw,value=latest,enable={{is_default_branch}}   # 'latest' sadece main'de
-
+      - name: Image adı ve etiketleri
+        id: meta                                   # sonraki adım çıktısına bu adla ulaşacak
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }} # ghcr.io/yunusbtn/e-ticaret-projesi (küçük harfe çevrilir)
+          # type=sha  → her commit'e özel etiket (sha-c88e25c gibi)
+          # latest    → sadece main'de (is_default_branch)
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
       - name: Image'ı derle (main'de gönder)
         uses: docker/build-push-action@v7
         with:
