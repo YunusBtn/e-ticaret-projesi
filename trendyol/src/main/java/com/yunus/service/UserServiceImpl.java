@@ -135,12 +135,11 @@ public class UserServiceImpl implements UserService {
         if (isLastAdmin(target)) {
             if (successorId == null) {
                 throw new BusinessException(ErrorType.LAST_ADMIN_PROTECTED,
-                        "- devralacak kullanıcıyı successorId ile belirtin");
+                        "Devralacak kullanıcıyı successorId ile belirtin");
             }
 
             if (successorId.equals(id)) {
-                throw new BusinessException(ErrorType.VALIDATION_ERROR, "- DEVRALAN KİŞİ SİLİNEN KİŞİ OLAMAZ");
-            }
+                throw new BusinessException(ErrorType.VALIDATION_ERROR, "Devralan kişi silinen kişi olamaz");            }
 
             User successor = findActiveUserOrThrow(successorId);
             successor.setRole(Role.ADMIN);

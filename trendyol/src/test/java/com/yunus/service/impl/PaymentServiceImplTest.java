@@ -31,9 +31,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -214,7 +216,7 @@ class PaymentServiceImplTest {
             when(orderService.getOrderEntityForOwner(SIPARIS_ID, sahip)).thenReturn(siparis(OrderStatus.PENDING));
             when(paymentRepository.findByOrderId(SIPARIS_ID)).thenReturn(Optional.empty());
             when(paymentRepository.save(any(Payment.class)))
-                    .thenThrow(new DataIntegrityViolationException("payments.order_id unique ihlali"));
+                    .thenThrow(kisitIhlali("payments_order_id_key"));
 
             BusinessException hata = assertThrows(BusinessException.class,
                     () -> paymentService.createPayment(odemeIstegi("100.00"), sahip));
@@ -222,6 +224,28 @@ class PaymentServiceImplTest {
 
             verify(orderService, never()).markAsPaid(any());
             verifyNoInteractions(paymentMapper);
+        }
+
+        @Test
+        @DisplayName("kayıt sırasında başka bir kısıt ihlali (ör. CHECK) → istisna aynen iletilir, 409'a çevrilmez, sipariş PAID yapılmaz")
+        void kayittaBaskaKisitIhlali_istisnaAynenIletilir() {
+            when(orderService.getOrderEntityForOwner(SIPARIS_ID, sahip)).thenReturn(siparis(OrderStatus.PENDING));
+            when(paymentRepository.findByOrderId(SIPARIS_ID)).thenReturn(Optional.empty());
+            DataIntegrityViolationException baskaIhlal = kisitIhlali("payments_method_check");
+            when(paymentRepository.save(any(Payment.class))).thenThrow(baskaIhlal);
+
+            DataIntegrityViolationException hata = assertThrows(DataIntegrityViolationException.class,
+                    () -> paymentService.createPayment(odemeIstegi("100.00"), sahip));
+            assertThat(hata).isSameAs(baskaIhlal);
+
+            verify(orderService, never()).markAsPaid(any());
+            verifyNoInteractions(paymentMapper);
+        }
+
+        private static DataIntegrityViolationException kisitIhlali(String kisitAdi) {
+            return new DataIntegrityViolationException("kısıt ihlali",
+                    new ConstraintViolationException("kısıt ihlali",
+                            new SQLException("dup", "23505"), kisitAdi));
         }
     }
 

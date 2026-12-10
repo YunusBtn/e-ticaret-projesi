@@ -36,7 +36,7 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public NotificationResponse createNotification(Long userId, String message, NotificationType type) {
         User user = userRepository.findById(userId).
-                orElseThrow(() -> new BusinessException(ErrorType.NOT_FOUND, "Kullanıcı Bulunamadı, id : " + userId + " "));
+                orElseThrow(() -> new BusinessException(ErrorType.NOT_FOUND, "Kullanıcı bulunamadı, id: " + userId));
 
         Notification notification = Notification.builder()
                 .user(user)

@@ -13,7 +13,9 @@ public class BusinessException extends RuntimeException {
     }
 
     public BusinessException(ErrorType errorType, String detail) {
-        super(errorType.getMessage()  + detail);
+        super(detail == null || detail.isBlank()
+                ? errorType.getMessage()
+                : errorType.getMessage() + ": " + detail);
         this.errorType = errorType;
 
     }
