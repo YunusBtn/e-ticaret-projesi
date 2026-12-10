@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B package -Dmaven.test.skip=true \
 
 
 
-FROM eclipse-temurin:21-jre-noble AS runtime
+FROM eclipse-temurin:25-jre-noble AS runtime
 
 RUN groupadd --system spring \
     && useradd --system --gid spring --no-create-home spring
