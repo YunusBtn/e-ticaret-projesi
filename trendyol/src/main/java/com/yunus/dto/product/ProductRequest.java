@@ -28,4 +28,7 @@ public class ProductRequest {
     // 0 olabilir, henüz tedarik edilmemiş olabilir — ama negatif ASLA anlamlı değil)
     private Integer stockQuantity;
 
+    // Güncellemede zorunlu: GET yanıtındaki version gönderilir (iyimser eşzamanlılık).
+    private Long version;
+
 }

@@ -41,7 +41,7 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse createOrder(OrderRequest request, UserPrincipal principal) {
         User user = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new BusinessException(
-                        ErrorType.NOT_FOUND, "Kullanıcı Bulunamadı "));
+                        ErrorType.NOT_FOUND, "Kullanıcı bulunamadı"));
 
         Order order = Order.builder()
                 .user(user)
@@ -121,7 +121,7 @@ public class OrderServiceImpl implements OrderService {
 
         if (newStatus != OrderStatus.SHIPPED && newStatus != OrderStatus.DELIVERED) {
             throw new BusinessException(ErrorType.VALIDATION_ERROR,
-                    " - yönetici yalnızca SHIPPED veya DELIVERED durumlarına geçebilir.");
+                    "Yönetici yalnızca SHIPPED veya DELIVERED durumlarına geçebilir.");
         }
         Order order = findOrderOrThrow(orderId);
         changeStatus(order, newStatus);
@@ -173,7 +173,7 @@ public class OrderServiceImpl implements OrderService {
     private void changeStatus(Order order, OrderStatus target) {
         if (!order.getStatus().canTransitionTo(target)) {
             throw new BusinessException(ErrorType.INVALID_STATUS_TRANSITION,
-                    "- " + order.getStatus() + " durumundan " + target + " durumuna geçiş yapılamaz.");
+                    order.getStatus() + " durumundan " + target + " durumuna geçiş yapılamaz.");
         }
         order.setStatus(target);
     }

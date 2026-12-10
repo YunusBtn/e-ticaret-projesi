@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -67,6 +68,12 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductResponse updateProduct(Long id, ProductRequest request) {
         Product existing = findActiveProductOrThrow(id);
+        if (request.getVersion() == null) {
+            throw new BusinessException(ErrorType.VALIDATION_ERROR, "version zorunludur");
+        }
+        if (!Objects.equals(request.getVersion(), existing.getVersion())) {
+            throw new BusinessException(ErrorType.CONCURRENT_UPDATE);
+        }
         existing.setName(request.getName());
         existing.setPrice(request.getPrice());
         existing.setDescription(request.getDescription());

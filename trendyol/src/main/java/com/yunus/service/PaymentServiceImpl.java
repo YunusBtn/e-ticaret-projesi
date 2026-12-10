@@ -12,6 +12,7 @@ import com.yunus.mapper.PaymentMapper;
 import com.yunus.model.UserPrincipal;
 import com.yunus.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,8 @@ import java.time.LocalDateTime;
 @Service
 @RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
+    private static final String ORDER_ID_UNIQUE_CONSTRAINT = "payments_order_id_key";
+
     private final PaymentRepository paymentRepository;
     private final PaymentMapper paymentMapper;
     private final OrderService orderService;
@@ -43,7 +46,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         if (order.getTotalPrice().compareTo(paymentRequest.getAmount()) != 0) {
             throw new BusinessException(
-                    ErrorType.INVALID_PAYMENT, "Beklenen : " + order.getTotalPrice() + ", gelen :  " + paymentRequest.getAmount()
+                    ErrorType.INVALID_PAYMENT, "Beklenen: " + order.getTotalPrice() + ", gelen: " + paymentRequest.getAmount()
             );
         }
         Payment payment = Payment.builder()
@@ -60,8 +63,11 @@ public class PaymentServiceImpl implements PaymentService {
         try {
             savedPayment = paymentRepository.save(payment);
         } catch (DataIntegrityViolationException e) {
+            if (!isOrderIdUniqueViolation(e)) {
+                throw e;
+            }
             throw new BusinessException(ErrorType.DUPLICATE_ENTRY,
-                    "- BU SİPARİŞE AİT ÖDEME ZATEN VAR, orderId : " + order.getId());
+                    "Bu siparişe ait ödeme zaten var, orderId: " + order.getId());
         }
 
         orderService.markAsPaid(order.getId());
@@ -74,8 +80,19 @@ public class PaymentServiceImpl implements PaymentService {
     public PaymentResponse getPaymentByOrderId(Long orderId, UserPrincipal principal) {
         orderService.getOrderEntityForAccess(orderId, principal);
         Payment payment = paymentRepository.findByOrderId(orderId)
-                .orElseThrow(() -> new BusinessException(ErrorType.NOT_FOUND, "Bulunamadı, Ödeme Kaydı : " + orderId + " "));
+                .orElseThrow(() -> new BusinessException(ErrorType.NOT_FOUND, "Ödeme kaydı bulunamadı, orderId: " + orderId));
 
         return paymentMapper.toResponse(payment);
+    }
+
+    private static boolean isOrderIdUniqueViolation(DataIntegrityViolationException e) {
+        for (Throwable t = e.getCause(); t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException cve
+                    && ORDER_ID_UNIQUE_CONSTRAINT.equalsIgnoreCase(cve.getConstraintName())) {
+                return true;
+            }
+        }
+        String mesaj = e.getMostSpecificCause().getMessage();
+        return mesaj != null && mesaj.contains(ORDER_ID_UNIQUE_CONSTRAINT);
     }
 }
