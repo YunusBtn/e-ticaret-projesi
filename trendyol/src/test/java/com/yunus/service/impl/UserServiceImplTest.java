@@ -123,7 +123,7 @@ class UserServiceImplTest {
                     () -> userService.deleteUser(HEDEF_ID, null));
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.NOT_FOUND);
 
-            verifyNoInteractions(orderRepository, notificationRepository, refreshTokenService, passwordEncoder);
+            verifyNoInteractions(orderRepository, notificationRepository, refreshTokenService, passwordEncoder, userIdentityRepository);
         }
 
         @Test
@@ -138,7 +138,7 @@ class UserServiceImplTest {
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.USER_HAS_ACTIVE_ORDERS);
 
             degismediDogrula(hedef, Role.USER);
-            verifyNoInteractions(notificationRepository, refreshTokenService, passwordEncoder);
+            verifyNoInteractions(notificationRepository, refreshTokenService, passwordEncoder, userIdentityRepository);
         }
 
         @Test
@@ -212,7 +212,7 @@ class UserServiceImplTest {
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.LAST_ADMIN_PROTECTED);
 
             degismediDogrula(hedef, Role.ADMIN);
-            verifyNoInteractions(notificationRepository, refreshTokenService, passwordEncoder);
+            verifyNoInteractions(notificationRepository, refreshTokenService, passwordEncoder, userIdentityRepository);
         }
 
         @Test
@@ -228,7 +228,7 @@ class UserServiceImplTest {
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.VALIDATION_ERROR);
 
             degismediDogrula(hedef, Role.ADMIN);
-            verifyNoInteractions(notificationRepository, refreshTokenService, passwordEncoder);
+            verifyNoInteractions(notificationRepository, refreshTokenService, passwordEncoder, userIdentityRepository);
             verify(userRepository).findByIdAndDeletedAtIsNull(any());
         }
 
@@ -246,7 +246,7 @@ class UserServiceImplTest {
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.NOT_FOUND);
 
             degismediDogrula(hedef, Role.ADMIN);
-            verifyNoInteractions(notificationRepository, refreshTokenService, passwordEncoder);
+            verifyNoInteractions(notificationRepository, refreshTokenService, passwordEncoder, userIdentityRepository);
         }
 
         @Test

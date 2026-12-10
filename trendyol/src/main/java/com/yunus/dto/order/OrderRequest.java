@@ -11,6 +11,5 @@ import java.util.List;
 public class OrderRequest {
 
     @NotEmpty(message = "Sipariş en az bir adet ürün içermelidir.")
-    @Valid
-    private List<OrderItemRequest> items;
+    private List<@Valid OrderItemRequest> items;
 }
