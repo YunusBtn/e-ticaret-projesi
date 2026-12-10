@@ -147,7 +147,8 @@ class RefreshTokenServiceTest {private static final String HAM_TOKEN = "abc";
             LocalDateTime simdi = LocalDateTime.now();
             RefreshToken iptal = token(aktifKullanici(), simdi.plusDays(1), null, simdi.minusMinutes(5));
             when(refreshTokenRepository.findByTokenHash(HAM_TOKEN_HASH))
-                    .thenReturn(Optional.of(iptal), Optional.empty());
+                    .thenReturn(Optional.of(iptal))
+                    .thenReturn(Optional.empty());
 
             BusinessException iptalHatasi = assertThrows(BusinessException.class,
                     () -> refreshTokenService.rotate(HAM_TOKEN));
