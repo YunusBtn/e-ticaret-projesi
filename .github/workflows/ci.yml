@@ -89,4 +89,4 @@ jobs:
       - name: Bağımlılık ağacını GitHub'a gönder
         uses: advanced-security/maven-dependency-submission-action@v6
         with:
-          directory: trendyol                # pom.xml'in bulunduğu klasör
+          directory: ${{ github.workspace }}/trendyol   # mutlak yol: göreli yol action içinde iki kez ekleniyordu                # pom.xml'in bulunduğu klasör

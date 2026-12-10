@@ -21,6 +21,5 @@ updates:
     # Java 21 bilinçli bir karar: Dependabot Java ana sürümünü yükseltmeyi önermesin
     ignore:
       - dependency-name: eclipse-temurin
-        update-types: ["version-update:semver-major"]
-      - dependency-name: maven
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: maven                         # derleme image'ını hiç güncelleme önerme (etiket Java sürümünü de içeriyor)
