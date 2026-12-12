@@ -1,6 +1,6 @@
 # Sözlük
 
-Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 08)
+Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 09)
 
 | Terim | Açıklama | Modül |
 |---|---|---|
@@ -10,6 +10,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Atomik koşullu UPDATE | `UPDATE ... WHERE koşul` ile kontrol ve güncellemeyi DB'de tek bölünmez adımda yapmak (yarış koruması). | 06 |
 | Auditing | Kaydın ne zaman oluşturulduğu/değiştirildiği bilgisinin otomatik tutulması (`@CreatedDate`, `@LastModifiedDate`). | 03 |
 | Authentication (Kimlik Doğrulama) | İsteği yapanın kim olduğunu doğrulama süreci (başarısızsa 401). | 05 |
+| `@AuthenticationPrincipal` | `SecurityContext` içindeki doğrulanmış kullanıcı nesnesini (`UserPrincipal`) controller parametresine enjekte eden anotasyon. | 09 |
 | Authorization (Yetkilendirme) | Kimliği bilinen kullanıcının ilgili kaynağa/işleme yetkisi olup olmadığını denetleme (başarısızsa 403). | 05 |
 | Auto-configuration | Spring Boot'un classpath'e bakıp bean'leri kendiliğinden kurması. | 01 |
 | Base64 | İkili veriyi metin olarak yazma biçimi; JWT anahtarı bu biçimde verilir. | 01 |
@@ -64,10 +65,13 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | N+1 problemi | 1 liste sorgusu + her eleman için ek bir ilişki sorgusu çalışması. | 03 |
 | `noRollbackFor` | Belirli bir `RuntimeException` atıldığında `@Transactional`'ın veritabanı değişikliklerini geri almamasını sağlayan ayar. | 06 |
 | `NUMERIC(p,s)` | Kesin ondalık sayı tipi (para için uygun); p toplam basamak, s virgülden sonraki basamak. | 02 |
+| OpenAPI / Swagger | REST API uçlarını ve şemalarını tanımlayan standart (OpenAPI) ve interaktif test arayüzü (Swagger UI). | 09 |
+| `open-in-view=false` | Hibernate oturumunun controller/JSON aşamasında açık kalmasını kapatarak DB bağlantısının erken serbest bırakılması. | 09 |
 | Optimistic locking (iyimser kilit) | `@Version` ile çakışmayı kilitlemeden, güncelleme anında tespit etme. | 03 |
 | Ortam değişkeni (environment variable) | İşletim sisteminin/konteynerin uygulamaya verdiği ayar değeri; sırlar için kullanılır. | 01 |
 | Oversell | Stoktan fazla satış yapılması. | 03 |
 | Owning side / inverse side | İlişkide FK'yı tutan taraf (owning) ve `mappedBy` ile işaret eden karşı taraf (inverse). | 03 |
+| `Pageable` | Spring Data'nın sayfa numarası, sayfa boyutu ve sıralama bilgisini taşıyan arayüzü. | 09 |
 | Persistence context | JPA'nın yönettiği entity'leri bellekte izlediği alan; dirty checking buradan yapılır. | 03 |
 | Pessimistic locking (kötümser kilit) | `SELECT ... FOR UPDATE` ile satırları önceden kilitleme. | 03 |
 | `pom.xml` | Maven'ın proje tarif dosyası (bağımlılıklar, derleme ayarları). | 01 |
@@ -89,6 +93,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Soft delete | Kaydı fiziksel silmek yerine `deleted_at` doldurarak "silinmiş" işaretlemek. | 03 |
 | Starter | Bir işi yapmak için gereken kütüphane demetini tek bağımlılıkla getiren Boot paketi. | 01 |
 | State Machine (Durum Makinesi) | Bir varlığın yalnızca tanımlı kurallara göre bir durumdan diğerine geçebilmesi (`OrderStatus.canTransitionTo`). | 07 |
+| Thin Controller | İş kuralı barındırmayan; yalnızca HTTP bağlama, doğrulama ve servis yönlendirmesi yapan ince controller. | 09 |
 | `TIMESTAMP(6)` | Mikrosaniye hassasiyetli, saat dilimsiz zaman damgası tipi (Java'da `LocalDateTime`). | 02 |
 | Token Ailesi (Family) | Tek bir login oturumundan türeyen tüm rotasyonlu refresh token'ları bağlayan ortak `family_id`. | 06 |
 | Transaction | Ya hep ya hiç çalışan işlem birimi; hata olursa değişiklikler geri alınır. | 03 |
