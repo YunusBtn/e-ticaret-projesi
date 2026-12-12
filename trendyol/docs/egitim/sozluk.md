@@ -1,10 +1,11 @@
 # Sözlük
 
-Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 07)
+Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 08)
 
 | Terim | Açıklama | Modül |
 |---|---|---|
 | Annotation processor | Derleme sırasında anotasyonlara bakıp kod üreten araç (Lombok, MapStruct). | 01 |
+| Anonimleştirme | Soft-delete edilen kullanıcının kişisel verilerini (`username`, `email`, şifre) rastgele değerlerle ezmek. | 08 |
 | AOP Proxy | Metot çağrısının önüne/arkasına davranış (ör. `@PreAuthorize`, `@Transactional`) ekleyen vekil nesne. | 05 |
 | Atomik koşullu UPDATE | `UPDATE ... WHERE koşul` ile kontrol ve güncellemeyi DB'de tek bölünmez adımda yapmak (yarış koruması). | 06 |
 | Auditing | Kaydın ne zaman oluşturulduğu/değiştirildiği bilgisinin otomatik tutulması (`@CreatedDate`, `@LastModifiedDate`). | 03 |
@@ -27,6 +28,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Component scan | Belirli paketlerdeki `@Component/@Service` vb. sınıfları otomatik bulma. | 01 |
 | Constraint (kısıt) | Veritabanının veriyi doğrulayan kuralı: PK, UNIQUE, FK, CHECK, NOT NULL. | 02 |
 | CSRF | Tarayıcının oturum cookie'sini otomatik göndermesini sömüren saldırı; stateless JWT API'lerde kapalı tutulur. | 05 |
+| `DataIntegrityViolationException` | Veritabanı kısıt ihlallerini (UNIQUE, CHECK, FK, NOT NULL) saran Spring istisnası. | 08 |
 | `ddl-auto=validate` | Hibernate'in şemayı değiştirmeden yalnızca entity'lerle uyumunu doğrulaması. | 01 |
 | Derived query (türetilmiş sorgu) | Metot adından (`findByNameAndAge`) otomatik üretilen Spring Data sorgusu. | 03 |
 | Dirty checking | Hibernate'in transaction içinde değişen entity'yi fark edip UPDATE yazması. | 03 |
@@ -51,6 +53,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | LAZY | İlişkinin yalnızca erişildiğinde yüklenmesi. | 03 |
 | `LazyInitializationException` | Transaction bittikten sonra LAZY ilişkiye dokunulunca alınan hata. | 03 |
 | Lifecycle callback | Entity yaşam döngüsü olaylarında (`@PrePersist`, `@PreUpdate`) çalışan metot. | 03 |
+| `Locale.ROOT` | Dil/bölge bağımsız metin dönüşümü (Türkçe `I → ı` hatasını önlemek için). | 08 |
 | Lombok | Getter/setter/constructor gibi tekrar eden kodu derleme zamanında üreten kütüphane. | 01 |
 | Lost update | İki işlemin aynı veriyi okuyup birinin diğerinin yazdığını ezmesi. | 03 |
 | `@MappedSuperclass` | Kendi tablosu olmayan, alanlarını alt entity'lere kalıtan taban sınıf. | 03 |
