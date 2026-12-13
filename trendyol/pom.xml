@@ -92,6 +92,14 @@
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
         </dependency>
+
+        <!-- Faz 6.2: Redis istemcisi (Spring Data Redis + Lettuce).
+             Sürümü Boot yönetiyor (Spring Data Redis 4.1.3, Lettuce 7.5.2). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
         <!-- Boot 4'te Flyway'i uygulama açılırken çalıştıran otomatik yapılandırma bu starter'da.
              Sadece flyway-core yazmak artık yetmiyor. Sürümü Boot yönettiği için yazmıyoruz. -->
         <dependency>
@@ -158,6 +166,15 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Faz 6.2: GenericContainer (Redis container'ı için) bu çekirdek modülde.
+             Şimdiye kadar testcontainers-postgresql üzerinden dolaylı (transitive) geliyordu;
+             artık doğrudan kullandığımız için açıkça yazıyoruz. Sürüm Boot'tan (2.0.5). -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
 
