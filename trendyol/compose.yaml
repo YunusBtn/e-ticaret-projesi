@@ -57,11 +57,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trendyol?currentSchema=trendyol
       DB_USERNAME: ${DB_USERNAME:?DB_USERNAME .env içinde tanımlı değil}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD .env içinde tanımlı değil}
+      REDIS_HOST: redis
+      REDIS_PASSWORD:  ${REDIS_PASSWORD:?REDIS_PASSWORD .env içinde tanımlı değil}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env içinde tanımlı değil}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-900000}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}

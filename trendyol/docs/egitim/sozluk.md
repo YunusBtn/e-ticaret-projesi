@@ -1,6 +1,6 @@
 # Sözlük
 
-Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 10)
+Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 11)
 
 | Terim | Açıklama | Modül |
 |---|---|---|
@@ -67,6 +67,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Maven | Bağımlılıkları indiren ve projeyi derleyen/paketleyen araç. | 01 |
 | MDC (Mapped Diagnostic Context) | SLF4J/Logback'in her thread'e özel tuttuğu ve tüm log satırlarına otomatik eklediği anahtar-değer bağlamı. | 10 |
 | Migration | Veritabanı şemasında yapılan numaralı ve sıralı değişiklik dosyası. | 02 |
+| MockMvc | Sunucu portu açmadan Spring MVC ve güvenlik filtresi üzerinden HTTP isteği simüle eden test aracı. | 11 |
 | N+1 problemi | 1 liste sorgusu + her eleman için ek bir ilişki sorgusu çalışması. | 03 |
 | `noRollbackFor` | Belirli bir `RuntimeException` atıldığında `@Transactional`'ın veritabanı değişikliklerini geri almamasını sağlayan ayar. | 06 |
 | `NUMERIC(p,s)` | Kesin ondalık sayı tipi (para için uygun); p toplam basamak, s virgülden sonraki basamak. | 02 |
@@ -94,10 +95,13 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | `SecureRandom` | Token/anahtar üretimi için kullanılan kriptografik olarak tahmin edilemez rastgele sayı üreteci. | 06 |
 | `SecurityContextHolder` | Geçerli isteğin kimlik bilgisini (`Authentication`) tutan thread-local bağlam. | 05 |
 | Self-invocation | Bir sınıfın kendi metodunu `this` üzerinden çağırması; Spring AOP proxy'sini (`@Transactional`, `@PreAuthorize`) atlar. | 07 |
+| `@ServiceConnection` | Testcontainers konteynerinin bağlantı ayarlarını Spring Boot `DataSource`'una otomatik bağlayan anotasyon. | 11 |
 | SHA-256 | Sabit 256-bit (64 hex karakter) özet üreten tek yönlü deterministik hash algoritması. | 06 |
+| Slice Test (Dilim Testi) | Uygulamanın tamamı yerine yalnızca bir katmanını (`@WebMvcTest` gibi) ayağa kaldıran orta hızlı test. | 11 |
 | Soft delete | Kaydı fiziksel silmek yerine `deleted_at` doldurarak "silinmiş" işaretlemek. | 03 |
 | Starter | Bir işi yapmak için gereken kütüphane demetini tek bağımlılıkla getiren Boot paketi. | 01 |
 | State Machine (Durum Makinesi) | Bir varlığın yalnızca tanımlı kurallara göre bir durumdan diğerine geçebilmesi (`OrderStatus.canTransitionTo`). | 07 |
+| Testcontainers | Entegrasyon testleri için gerçek veritabanı/servis Docker konteynerlerini otomatik başlatıp kapatan kütüphane. | 11 |
 | Thin Controller | İş kuralı barındırmayan; yalnızca HTTP bağlama, doğrulama ve servis yönlendirmesi yapan ince controller. | 09 |
 | `ThreadLocal` | Her iş parçacığına (thread) kendi bağımsız değişken kopyasını sağlayan Java mekanizması. | 10 |
 | `TIMESTAMP(6)` | Mikrosaniye hassasiyetli, saat dilimsiz zaman damgası tipi (Java'da `LocalDateTime`). | 02 |
