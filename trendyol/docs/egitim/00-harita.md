@@ -164,7 +164,7 @@ Zorluk: ⭐ kolay · ⭐⭐ orta · ⭐⭐⭐ zor.
 | `UserServiceImplTest` | 11 | Mockito birim | 08 |
 | `learning/*` (BiletDurumu, IndirimHesaplayici, KuponServisi, Sepet) | 2+2+3+4 | alıştırma | 11 (projeyle ilgisiz, öğrenme amaçlı) |
 
-> Test sayıları `@Test`/`@ParameterizedTest` satırlarının sayımıdır; testlerin içerik analizi ilgili modüllerde yapılmaktadır.
+> **Güncelleme Notu:** Eğitim serisi ilerlerken projeye **V6 (`V6__kullanici_kimlikleri.sql`)**, **OAuth2 giriş/exchange akışı** (`OAuth2AccountService`, `OAuth2ExchangeCodeService`, `OAuth2LoginSuccessHandler/FailureHandler`, `UserIdentity`), **`AuthService` arayüzü + `AuthServiceImpl`**, **`EmailNormalizer`**, **şifre değiştirme (`PUT /api/users/me/password`)** ve **`GercekVeritabaniTest` / `BusinessExceptionTest` / `ProductServiceImplTest`** testleri eklenmiştir. İlgili modüller (Modül 08, 09, 10, 11) bu güncel duruma göre yazılmıştır.
 
 ---
 
@@ -174,7 +174,7 @@ Bilinen açık bulgulara ilişkin ilk gözlemler aşağıdadır. Kesin değerlen
 
 | Bulgu | İlk gözlem | Modül |
 |---|---|---|
-| `BusinessException` detay mesajı | `BusinessException.java:16` mesajı `errorType.getMessage() + detail` olarak **ayraçsız birleştiriyor**; çağıranların bir kısmı `"- ..."` ile başlıyor (`OrderServiceImpl.java:124,176`, `UserServiceImpl.java:129,133`), bir kısmı düz metin (`AuthService.java:38`). Tutarsızlık var. | 04 |
+| `BusinessException` detay mesajı | **ÇÖZÜLDÜ (sonradan güncellendi):** `BusinessException.java:16-18` artık `detail` boş değilse `errorType.getMessage() + ": " + detail` biçimini kullanıyor ve `BusinessExceptionTest` ile test ediliyor. | 04 |
 | `CustomUserDetailsService` silinmiş kullanıcıyı filtreliyor mu | **Evet**: `findByUsernameAndDeletedAtIsNull` (`CustomUserDetailsService.java:21`). Ek olarak refresh yolunda da kontrol var (`RefreshTokenService.java:55`). | 05, 06 |
 | MDC `userId` temizleniyor mu | `JwtFilter.java:63` ekliyor; kendisi silmiyor. Ama `RequestIdFilter.java:41-43` `finally` içinde `MDC.clear()` çağırıyor (tüm anahtarları siler). Yani temizleniyor, fakat bu **dış filtreye bağımlı** bir garanti. | 10 |
 | `LoginAttemptService` büyük/küçük harf ve kilit uzaması | Anahtar `username` olduğu gibi kullanılıyor (`:22,:30`) → `Ali` ≠ `ali`. `expireAfterWrite` (`:17`) her `merge` yazımında süreyi yeniler (`:30`) → kilit süresi her hatalı denemede uzar. | 06 |
