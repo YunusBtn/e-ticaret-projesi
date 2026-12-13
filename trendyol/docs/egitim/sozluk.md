@@ -1,6 +1,6 @@
 # Sözlük
 
-Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 09)
+Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncelleme: Modül 10)
 
 | Terim | Açıklama | Modül |
 |---|---|---|
@@ -25,9 +25,12 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Cascade | Üst entity'ye yapılan işlemin (kaydet, sil) alt entity'lere de uygulanması. | 03 |
 | Checksum | Bir dosyanın parmak izi; Flyway uygulanmış migration'ın değişip değişmediğini bununla anlar. | 02 |
 | CHECK kısıtı | Bir kolonun değerinin belirli bir koşulu/kümeyi sağlamasını zorlayan veritabanı kuralı. | 02 |
+| `CommandLineRunner` | Spring Boot uygulaması tamamen ayağa kalktıktan hemen sonra çalışan başlangıç arayüzü. | 10 |
 | Commit | Transaction'ı bitirip değişiklikleri kalıcı yapma. | 03 |
 | Component scan | Belirli paketlerdeki `@Component/@Service` vb. sınıfları otomatik bulma. | 01 |
+| `@ConditionalOnProperty` | Bir bean'in yalnızca belirli bir yapılandırma özelliği eşleşirse oluşturulmasını sağlayan anotasyon. | 10 |
 | Constraint (kısıt) | Veritabanının veriyi doğrulayan kuralı: PK, UNIQUE, FK, CHECK, NOT NULL. | 02 |
+| Correlation ID (`X-Request-Id`) | Tek bir isteğin tüm loglarını ve servis geçişlerini birbiriyle ilişkilendiren benzersiz istek kimliği. | 10 |
 | CSRF | Tarayıcının oturum cookie'sini otomatik göndermesini sömüren saldırı; stateless JWT API'lerde kapalı tutulur. | 05 |
 | `DataIntegrityViolationException` | Veritabanı kısıt ihlallerini (UNIQUE, CHECK, FK, NOT NULL) saran Spring istisnası. | 08 |
 | `ddl-auto=validate` | Hibernate'in şemayı değiştirmeden yalnızca entity'lerle uyumunu doğrulaması. | 01 |
@@ -55,12 +58,14 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | `LazyInitializationException` | Transaction bittikten sonra LAZY ilişkiye dokunulunca alınan hata. | 03 |
 | Lifecycle callback | Entity yaşam döngüsü olaylarında (`@PrePersist`, `@PreUpdate`) çalışan metot. | 03 |
 | `Locale.ROOT` | Dil/bölge bağımsız metin dönüşümü (Türkçe `I → ı` hatasını önlemek için). | 08 |
+| Log Injection (CRLF) | İstemciden gelen veriye yeni satır karakteri ekleyerek sunucu loglarını manipüle etme saldırısı. | 10 |
 | Lombok | Getter/setter/constructor gibi tekrar eden kodu derleme zamanında üreten kütüphane. | 01 |
 | Lost update | İki işlemin aynı veriyi okuyup birinin diğerinin yazdığını ezmesi. | 03 |
 | `@MappedSuperclass` | Kendi tablosu olmayan, alanlarını alt entity'lere kalıtan taban sınıf. | 03 |
 | MapStruct | Entity ↔ DTO dönüşüm kodunu derleme zamanında üreten kütüphane. | 01 |
 | Mass Assignment | İstemcinin göndermemesi gereken alanları (`role`, `id`) JSON'a ekleyerek nesneye bağlatması zafiyeti. | 04 |
 | Maven | Bağımlılıkları indiren ve projeyi derleyen/paketleyen araç. | 01 |
+| MDC (Mapped Diagnostic Context) | SLF4J/Logback'in her thread'e özel tuttuğu ve tüm log satırlarına otomatik eklediği anahtar-değer bağlamı. | 10 |
 | Migration | Veritabanı şemasında yapılan numaralı ve sıralı değişiklik dosyası. | 02 |
 | N+1 problemi | 1 liste sorgusu + her eleman için ek bir ilişki sorgusu çalışması. | 03 |
 | `noRollbackFor` | Belirli bir `RuntimeException` atıldığında `@Transactional`'ın veritabanı değişikliklerini geri almamasını sağlayan ayar. | 06 |
@@ -94,6 +99,7 @@ Her modülde geçen yeni terimler alfabetik olarak biriktirilir. (Son güncellem
 | Starter | Bir işi yapmak için gereken kütüphane demetini tek bağımlılıkla getiren Boot paketi. | 01 |
 | State Machine (Durum Makinesi) | Bir varlığın yalnızca tanımlı kurallara göre bir durumdan diğerine geçebilmesi (`OrderStatus.canTransitionTo`). | 07 |
 | Thin Controller | İş kuralı barındırmayan; yalnızca HTTP bağlama, doğrulama ve servis yönlendirmesi yapan ince controller. | 09 |
+| `ThreadLocal` | Her iş parçacığına (thread) kendi bağımsız değişken kopyasını sağlayan Java mekanizması. | 10 |
 | `TIMESTAMP(6)` | Mikrosaniye hassasiyetli, saat dilimsiz zaman damgası tipi (Java'da `LocalDateTime`). | 02 |
 | Token Ailesi (Family) | Tek bir login oturumundan türeyen tüm rotasyonlu refresh token'ları bağlayan ortak `family_id`. | 06 |
 | Transaction | Ya hep ya hiç çalışan işlem birimi; hata olursa değişiklikler geri alınır. | 03 |
