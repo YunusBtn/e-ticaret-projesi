@@ -94,6 +94,13 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
+        <!-- Faz 6.6: Spring Cache otomatik yapılandırması (@EnableCaching → RedisCacheManager).
+             Boot 4'te önbellek desteği ayrı modülde; sürüm Boot'tan. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+
         <!-- Boot 4'te Flyway'i uygulama açılırken çalıştıran otomatik yapılandırma bu starter'da.
              Sadece flyway-core yazmak artık yetmiyor. Sürümü Boot yönettiği için yazmıyoruz. -->
         <dependency>
