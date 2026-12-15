@@ -1,26 +1,34 @@
 package com.yunus.service;
 
+import com.yunus.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Duration;
-import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("OAuth2ExchangeCodeService")
-class OAuth2ExchangeCodeServiceTest {
+// Faz 6.4: sahte saat (Ticker) yerine gerçek Redis; zamanı artık Redis tutuyor
+@DisplayName("OAuth2ExchangeCodeService (gerçek Redis)")
+class OAuth2ExchangeCodeServiceTest extends AbstractIntegrationTest {
 
-    private final AtomicLong saat = new AtomicLong();
+    @Autowired
+    OAuth2ExchangeCodeService service;
 
-    private final OAuth2ExchangeCodeService service = new OAuth2ExchangeCodeService(saat::get);
+    @Autowired
+    StringRedisTemplate redisTemplate;   // TTL'e bakmak ve "süre doldu" durumunu canlandırmak için
 
-    private void ileriSar(Duration sure) {
-        saat.addAndGet(sure.toNanos());
+    private static String anahtar(String kod) {
+        return "oauth2:code:" + kod;     // serviste kullanılan anahtar biçimiyle aynı
     }
+
+    // Kodlar her testte rastgele üretildiği için testler birbirinin anahtarına dokunmuyor;
+    // 6.3'teki gibi @BeforeEach temizliğine gerek yok (kalan kodlar 60 sn'de kendiliğinden silinir)
 
     @Test
     @DisplayName("kod TEK kullanımlık: ilk consume kullanıcıyı verir, ikincisi boş döner")
@@ -32,16 +40,36 @@ class OAuth2ExchangeCodeServiceTest {
     }
 
     @Test
-    @DisplayName("kod 60 saniye geçerli: 59. saniyede çalışır, 61. saniyede çalışmaz")
-    void kodSuresiDolar() {
-        String erkenKod = service.issue(1L);
-        String gecKod = service.issue(2L);
+    @DisplayName("kod 60 sn ömürle yazılır (TTL ≈ 60)")
+    void kodAltmisSaniyeOmurlu() {
+        String kod = service.issue(1L);
 
-        ileriSar(Duration.ofSeconds(59));
-        assertThat(service.consume(erkenKod)).contains(1L);
+        assertThat(redisTemplate.getExpire(anahtar(kod))).isBetween(55L, 60L);   // TTL komutu (saniye)
+    }
 
-        ileriSar(Duration.ofSeconds(2));
-        assertThat(service.consume(gecKod)).isEmpty();
+    @Test
+    @DisplayName("süresi dolan kod çalışmaz")
+    void suresiDolanKodCalismaz() throws InterruptedException {
+        String kod = service.issue(2L);
+
+        // 60 sn beklemeyelim: TTL'i 1 milisaniyeye düşürüp "süre doldu" durumunu canlandırıyoruz
+        redisTemplate.expire(anahtar(kod), Duration.ofMillis(1));
+        Thread.sleep(20);   // Redis'in o 1 ms'yi geçmesi için kısa bekleme
+
+        assertThat(service.consume(kod)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A kopyasında üretilen kod B kopyasında tüketilir (ve sonra hiçbir kopyada tekrar kullanılamaz)")
+    void kopyalarArasiKodPaylasimi() {
+        // Aynı Redis'e bağlı iki servis nesnesi = iki uygulama kopyası
+        OAuth2ExchangeCodeService kopyaA = new OAuth2ExchangeCodeService(redisTemplate);
+        OAuth2ExchangeCodeService kopyaB = new OAuth2ExchangeCodeService(redisTemplate);
+
+        String kod = kopyaA.issue(7L);     // Google dönüşü A'ya düştü
+
+        assertThat(kopyaB.consume(kod)).contains(7L);   // exchange isteği B'ye düştü → çalışıyor
+        assertThat(kopyaA.consume(kod)).isEmpty();      // aynı kod artık A'da da yok (tek kullanımlık)
     }
 
     @ParameterizedTest(name = "kod = \"{0}\" → boş")
