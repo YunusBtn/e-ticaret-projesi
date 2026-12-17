@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD .env içinde tanımlı değil}
       TZ: Europe/Istanbul
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"   # sadece bu bilgisayardan erişilir (Redis'teki gibi)
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
@@ -25,9 +25,7 @@ services:
     image: redis:8.12-alpine
     container_name: trendyol-redis
     environment:
-
       REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD .env içinde tanımlı değil}
-
     command:
       - redis-server
       - --requirepass
@@ -65,7 +63,7 @@ services:
       DB_USERNAME: ${DB_USERNAME:?DB_USERNAME .env içinde tanımlı değil}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD .env içinde tanımlı değil}
       REDIS_HOST: redis
-      REDIS_PASSWORD:  ${REDIS_PASSWORD:?REDIS_PASSWORD .env içinde tanımlı değil}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD .env içinde tanımlı değil}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env içinde tanımlı değil}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-900000}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
