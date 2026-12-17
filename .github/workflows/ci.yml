@@ -49,6 +49,9 @@ jobs:
           username: ${{ github.actor }}            # push'u tetikleyen kullanıcı
           password: ${{ secrets.GITHUB_TOKEN }}    # GitHub'ın her koşuya verdiği geçici token; secret eklemene gerek yok
 
+      - name: Buildx kur (önbelleği dışarı aktarabilen builder)
+        uses: docker/setup-buildx-action@v4        # varsayılan builder type=gha önbelleğini genelde yazamaz
+
       - name: Image adı ve etiketleri
         id: meta                                   # sonraki adım çıktısına bu adla ulaşacak
         uses: docker/metadata-action@v6
@@ -67,6 +70,8 @@ jobs:
           push: ${{ github.event_name == 'push' }} # PR'da false: derle ama gönderme
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha                     # önceki koşuların katmanlarını GitHub Actions önbelleğinden al
+          cache-to: type=gha,mode=max              # max: build aşamasındaki bağımlılık katmanını da sakla (yoksa işe yaramaz)
 
   dependency-graph:
     name: Bağımlılık grafiği
@@ -89,4 +94,4 @@ jobs:
       - name: Bağımlılık ağacını GitHub'a gönder
         uses: advanced-security/maven-dependency-submission-action@v6
         with:
-          directory: ${{ github.workspace }}/trendyol   # mutlak yol: göreli yol action içinde iki kez ekleniyordu                # pom.xml'in bulunduğu klasör
+          directory: ${{ github.workspace }}/trendyol   # pom.xml'in klasörü; mutlak yol (göreli yol action içinde iki kez ekleniyordu)

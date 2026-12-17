@@ -47,7 +47,7 @@ public class UserServiceImpl implements UserService {
     private final NotificationRepository notificationRepository;
     private final OrderRepository orderRepository;
     private final RefreshTokenService refreshTokenService;
-    private final UserIdentityRepository  userIdentityRepository;
+    private final UserIdentityRepository userIdentityRepository;
 
     @Override
     public UserResponse createUser(UserCreateRequest request) {
@@ -139,7 +139,8 @@ public class UserServiceImpl implements UserService {
             }
 
             if (successorId.equals(id)) {
-                throw new BusinessException(ErrorType.VALIDATION_ERROR, "Devralan kişi silinen kişi olamaz");            }
+                throw new BusinessException(ErrorType.VALIDATION_ERROR, "Devralan kişi silinen kişi olamaz");
+            }
 
             User successor = findActiveUserOrThrow(successorId);
             successor.setRole(Role.ADMIN);
