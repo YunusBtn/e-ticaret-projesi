@@ -2,6 +2,7 @@ package com.yunus.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -55,8 +56,9 @@ public class GlobalExceptionHandler {
     }
 
 
-    @ExceptionHandler(OptimisticLockingFailureException.class)
-    public ResponseEntity<ErrorResponse> handleOptimisticLock(OptimisticLockingFailureException ex, HttpServletRequest request) {
+    // ConcurrencyFailureException, hem @Version çakışmasının hem deadlock/kilit hatalarının ortak üst sınıfı
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ErrorResponse> handleConcurrencyFailure(ConcurrencyFailureException ex, HttpServletRequest request) {
         log.warn("Eşzamanlı güncelleme hatası {} {}", request.getMethod(), ex.getMessage());
         return buildResponse(ErrorType.CONCURRENT_UPDATE.getStatus(), ErrorType.CONCURRENT_UPDATE.getMessage(), request);
     }

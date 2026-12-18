@@ -433,5 +433,21 @@ class OrderServiceImplTest {
             verify(orderRepository, never()).save(any());
             verifyNoInteractions(orderMapper);
         }
+        @Test
+        @DisplayName("kalemler hangi sırayla gelirse gelsin stok ürün id sırasıyla düşürülür (deadlock önlemi)")
+        void kalemler_urunIdSirasiylaIslenir() {
+            when(userRepository.findById(SAHIP_ID)).thenReturn(Optional.of(kullanici(SAHIP_ID, Role.USER)));
+            when(productService.decreaseStockAndGetProduct(100L, 2)).thenReturn(urun(100L, "50.00"));
+            when(productService.decreaseStockAndGetProduct(200L, 3)).thenReturn(urun(200L, "19.99"));
+
+            // istekte önce 200, sonra 100
+            orderService.createOrder(
+                    siparisIstegi(kalemIstegi(200L, 3), kalemIstegi(100L, 2)),
+                    principal(SAHIP_ID, Role.USER));
+
+            InOrder sira = inOrder(productService);
+            sira.verify(productService).decreaseStockAndGetProduct(100L, 2);
+            sira.verify(productService).decreaseStockAndGetProduct(200L, 3);
+        }
     }
 }
