@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,23 +30,38 @@ class DatabaseMigrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Flyway V1–V6 boş veritabanına sorunsuz uygulandı")
+    @DisplayName("Flyway V1–V7 boş veritabanına sorunsuz uygulandı")
     void flywayMigrationlariUygulandi() {
         Integer basarili = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM trendyol.flyway_schema_history WHERE success = true AND type = 'SQL'",
                 Integer.class);
-        assertThat(basarili).isEqualTo(6);
+        assertThat(basarili).isEqualTo(7);
 
         String sonSurum = jdbcTemplate.queryForObject(
                 "SELECT max(version::int)::text FROM trendyol.flyway_schema_history WHERE success = true AND type = 'SQL'",
                 String.class);
-        assertThat(sonSurum).isEqualTo("6");
+        assertThat(sonSurum).isEqualTo("7");
 
         Integer semaSatiri = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM trendyol.flyway_schema_history WHERE type = 'SCHEMA'",
                 Integer.class);
         assertThat(semaSatiri).isEqualTo(1);
     }
+
+    @Test
+    @DisplayName("V7: performans index'leri oluştu")
+    void performansIndexleriOlustu() {
+        // pg_indexes: PostgreSQL'in, var olan index'leri listeleyen hazır görünümü (view)
+        List<String> indexler = jdbcTemplate.queryForList(
+                "SELECT indexname FROM pg_indexes WHERE schemaname = 'trendyol'",
+                String.class);
+
+        assertThat(indexler).contains(
+                "idx_orders_user_id_created_at",
+                "idx_order_items_order_id",
+                "idx_notifications_user_id_created_at");
+    }
+
     @Test
     @DisplayName("Hibernate şema doğrulaması geçti ve AdminDataInitializer ilk yöneticiyi oluşturdu")
     void adminOlusturuldu() {
