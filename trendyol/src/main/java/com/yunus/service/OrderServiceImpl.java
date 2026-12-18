@@ -95,15 +95,26 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public OrderResponse cancelOrder(Long orderId, UserPrincipal principal) {
         Order order = getOrderEntityForOwner(orderId, principal);
-
-        changeStatus(order, OrderStatus.CANCELLED);
-
-        for (OrderItem item : order.getOrderItems()) {
-
-            productService.increaseStock(item.getProduct().getId(), item.getQuantity());
-
-        }
+        cancelAndRestoreStock(order);
         return orderMapper.toResponse(order);
+    }
+
+    @Override
+    @Transactional
+    public boolean cancelExpiredOrder(Long orderId) {
+        Order order = findOrderOrThrow(orderId);
+        if (order.getStatus() != OrderStatus.PENDING) {
+            return false;   // listelendikten sonra ödenmiş ya da iptal edilmiş: dokunma
+        }
+        cancelAndRestoreStock(order);
+        return true;
+    }
+
+    private void cancelAndRestoreStock(Order order) {
+        changeStatus(order, OrderStatus.CANCELLED);
+        for (OrderItem item : order.getOrderItems()) {
+            productService.increaseStock(item.getProduct().getId(), item.getQuantity());
+        }
     }
 
     @Override
