@@ -22,6 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -50,7 +52,12 @@ public class OrderServiceImpl implements OrderService {
 
         BigDecimal total = BigDecimal.ZERO;
 
-        for (OrderItemRequest itemRequest : request.getItems()) {
+        // Herkes ürünleri aynı sırayla (id'ye göre) kilitlesin: ters sıralı iki sipariş deadlock oluşturmasın
+        List<OrderItemRequest> siraliKalemler = request.getItems().stream()
+                .sorted(Comparator.comparing(OrderItemRequest::getProductId))
+                .toList();
+
+        for (OrderItemRequest itemRequest : siraliKalemler) {
 
 
             Product product = productService.decreaseStockAndGetProduct(

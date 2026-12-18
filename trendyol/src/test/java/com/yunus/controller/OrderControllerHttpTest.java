@@ -24,6 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -323,5 +324,16 @@ class OrderControllerHttpTest {
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.first").value(true))
                 .andExpect(jsonPath("$.last").value(true));
+    }
+    @Test
+    @DisplayName("veritabanı deadlock'u → 500 değil, ErrorType.CONCURRENT_UPDATE durumu")
+    void create_deadlock_concurrentUpdate() throws Exception {
+        when(orderService.createOrder(any(), any()))
+                .thenThrow(new CannotAcquireLockException("deadlock detected"));
+
+        siparisGonder("""
+                {"items": [{"productId": 1, "quantity": 1}]}
+                """)
+                .andExpect(status().is(ErrorType.CONCURRENT_UPDATE.getStatus().value()));
     }
 }
