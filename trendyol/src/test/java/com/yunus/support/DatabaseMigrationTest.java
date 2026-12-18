@@ -30,17 +30,17 @@ class DatabaseMigrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Flyway V1–V7 boş veritabanına sorunsuz uygulandı")
+    @DisplayName("Flyway V1–V8 boş veritabanına sorunsuz uygulandı")
     void flywayMigrationlariUygulandi() {
         Integer basarili = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM trendyol.flyway_schema_history WHERE success = true AND type = 'SQL'",
                 Integer.class);
-        assertThat(basarili).isEqualTo(7);
+        assertThat(basarili).isEqualTo(8);
 
         String sonSurum = jdbcTemplate.queryForObject(
                 "SELECT max(version::int)::text FROM trendyol.flyway_schema_history WHERE success = true AND type = 'SQL'",
                 String.class);
-        assertThat(sonSurum).isEqualTo("7");
+        assertThat(sonSurum).isEqualTo("8");
 
         Integer semaSatiri = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM trendyol.flyway_schema_history WHERE type = 'SCHEMA'",
@@ -49,7 +49,7 @@ class DatabaseMigrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("V7: performans index'leri oluştu")
+    @DisplayName("V7 ve V8: performans index'leri oluştu")
     void performansIndexleriOlustu() {
         // pg_indexes: PostgreSQL'in, var olan index'leri listeleyen hazır görünümü (view)
         List<String> indexler = jdbcTemplate.queryForList(
@@ -59,7 +59,8 @@ class DatabaseMigrationTest extends AbstractIntegrationTest {
         assertThat(indexler).contains(
                 "idx_orders_user_id_created_at",
                 "idx_order_items_order_id",
-                "idx_notifications_user_id_created_at");
+                "idx_notifications_user_id_created_at",
+                "idx_orders_pending_created_at");
     }
 
     @Test

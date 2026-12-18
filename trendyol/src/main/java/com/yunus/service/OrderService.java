@@ -27,4 +27,6 @@ public interface OrderService {
 
     OrderResponse cancelOrder(Long orderId, UserPrincipal principal);
 
+    boolean cancelExpiredOrder(Long orderId);
+
 }
