@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -36,6 +37,20 @@ public class OrderServiceImpl implements OrderService {
     private final OrderMapper orderMapper;
     private final UserRepository userRepository;
     private final ProductService productService;
+    private final IdempotencyService idempotencyService;
+
+    @Override
+    @Transactional
+    public OrderResponse createOrder(OrderRequest request, UserPrincipal principal, String idempotencyKey) {
+        Optional<Long> oncekiSiparis = idempotencyService.claim(principal.getId(), idempotencyKey, request);
+        if (oncekiSiparis.isPresent()) {
+            return orderMapper.toResponse(findOrderOrThrow(oncekiSiparis.get()));
+        }
+
+        OrderResponse response = createOrder(request, principal);
+        idempotencyService.complete(principal.getId(), idempotencyKey, response.getId());
+        return response;
+    }
 
 
     @Override
