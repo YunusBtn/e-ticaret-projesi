@@ -28,7 +28,8 @@ public enum ErrorType {
     OAUTH2_ACCOUNT_DISABLED("Bu Google hesabına bağlı kullanıcı hesabı kapatılmış", HttpStatus.FORBIDDEN),
     OAUTH2_INVALID_CODE("Giriş kodu geçersiz veya süresi dolmuş, lütfen tekrar giriş yapın", HttpStatus.UNAUTHORIZED),
     CURRENT_PASSWORD_INVALID("Mevcut şifre hatalı veya girilmedi", HttpStatus.BAD_REQUEST),
-    SERVICE_UNAVAILABLE("Servis geçici olarak kullanılamıyor, lütfen daha sonra tekrar deneyin", HttpStatus.SERVICE_UNAVAILABLE);
+    SERVICE_UNAVAILABLE("Servis geçici olarak kullanılamıyor, lütfen daha sonra tekrar deneyin", HttpStatus.SERVICE_UNAVAILABLE),
+    IDEMPOTENCY_KEY_REUSED("Bu Idempotency-Key farklı içerikli bir istekte kullanılmış", HttpStatus.UNPROCESSABLE_CONTENT);
 
 
 

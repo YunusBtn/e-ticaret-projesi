@@ -336,4 +336,19 @@ class OrderControllerHttpTest {
                 """)
                 .andExpect(status().is(ErrorType.CONCURRENT_UPDATE.getStatus().value()));
     }
+
+    @Test
+    @DisplayName("Idempotency-Key başlığı servise iletilir")
+    void create_idempotencyKey_serviseIletilir() throws Exception {
+        mockMvc.perform(post("/api/orders/create")
+                        .with(user(kullanici))
+                        .header("Idempotency-Key", "anahtar-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items": [{"productId": 1, "quantity": 1}]}
+                                """))
+                .andExpect(status().isCreated());
+
+        verify(orderService).createOrder(any(), any(), eq("anahtar-1"));
+    }
 }

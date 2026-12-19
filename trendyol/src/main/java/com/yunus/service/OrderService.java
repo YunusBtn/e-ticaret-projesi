@@ -29,4 +29,7 @@ public interface OrderService {
 
     boolean cancelExpiredOrder(Long orderId);
 
+    /** Aynı kullanıcı aynı anahtarla tekrar gelirse yeni sipariş açmaz, ilk siparişi döner. */
+    OrderResponse createOrder(OrderRequest request, UserPrincipal principal, String idempotencyKey);
+
 }
