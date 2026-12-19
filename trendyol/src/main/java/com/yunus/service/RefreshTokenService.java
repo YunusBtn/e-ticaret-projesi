@@ -34,7 +34,8 @@ public class RefreshTokenService {
     @Value("${jwt.refresh-expiration}")
     private long refreshExpirationMs;
 
-    public record RotatedToken(User user, String refreshToken) {}
+    public record RotatedToken(User user, String refreshToken) {
+    }
 
     @Transactional
     public String createForLogin(User user) {
@@ -76,6 +77,11 @@ public class RefreshTokenService {
     @Transactional
     public void revokeAllForUser(Long userId) {
         refreshTokenRepository.revokeAllByUserId(userId, LocalDateTime.now());
+    }
+
+    @Transactional
+    public int deleteExpired(LocalDateTime now) {
+        return refreshTokenRepository.deleteExpired(now);
     }
 
     private String issue(User user, String familyId) {

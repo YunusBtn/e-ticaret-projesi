@@ -18,21 +18,22 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Modifying
     @Query("update RefreshToken t set t.usedAt = :now, t.updatedAt = :now "
             + "where t.id = :id and t.usedAt is null and t.revokedAt is null")
-    int markUsed(@Param("id") Long id, @Param("now")LocalDateTime now);
+    int markUsed(@Param("id") Long id, @Param("now") LocalDateTime now);
 
     @Modifying
     @Query("update RefreshToken t set t.revokedAt = :now, t.updatedAt = :now "
             + "where t.familyId = :familyId and t.revokedAt is null")
-    int revokeFamily(@Param("familyId") String familyId, @Param("now")LocalDateTime now);
-
+    int revokeFamily(@Param("familyId") String familyId, @Param("now") LocalDateTime now);
 
 
     @Modifying
     @Query("update RefreshToken t set t.revokedAt = :now, t.updatedAt = :now "
             + "where t.user.id = :userId and t.revokedAt is null")
-    int revokeAllByUserId(@Param("userId") Long userId, @Param("now")LocalDateTime now);
+    int revokeAllByUserId(@Param("userId") Long userId, @Param("now") LocalDateTime now);
 
 
-
+    @Modifying
+    @Query("delete from RefreshToken t where t.expiresAt < :now")
+    int deleteExpired(@Param("now") LocalDateTime now);
 
 }
