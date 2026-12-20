@@ -48,6 +48,26 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  rabbitmq:
+    image: rabbitmq:4.4.2-management-alpine   # management: yönetim arayüzü dahil
+    container_name: trendyol-rabbitmq
+    hostname: trendyol-rabbitmq   # sabit kalmalı: RabbitMQ verisini makine adına göre saklar
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:?RABBITMQ_USERNAME .env içinde tanımlı değil}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD .env içinde tanımlı değil}
+    ports:
+      - "127.0.0.1:5672:5672"     # AMQP: uygulama buradan bağlanır
+      - "127.0.0.1:15672:15672"   # yönetim arayüzü (tarayıcı)
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq   # bekleyen mesajlar container silinse de kalır
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
   app:
     build: .
     image: trendyol-app:local
@@ -57,6 +77,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trendyol?currentSchema=trendyol
@@ -64,6 +86,9 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD .env içinde tanımlı değil}
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD .env içinde tanımlı değil}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:?RABBITMQ_USERNAME .env içinde tanımlı değil}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD .env içinde tanımlı değil}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env içinde tanımlı değil}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-900000}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
@@ -81,3 +106,4 @@ services:
 
 volumes:
   pgdata:
+  rabbitmqdata:

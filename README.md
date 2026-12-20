@@ -135,10 +135,15 @@ Swagger arayüzü: http://localhost:8080/swagger-ui/index.html
 
 Compose ile çalıştırırken zorunlu bir değer eksikse uygulama başlamaz.
 
+### Ortam değişkenleri
+
+Compose ile çalıştırırken zorunlu bir değer eksikse uygulama başlamaz.
+
 | Değişken | Açıklama | Zorunlu |
 |---|---|:---:|
 | `DB_USERNAME`, `DB_PASSWORD` | Veritabanı bilgileri | ✅ |
 | `REDIS_PASSWORD` | Redis şifresi | ✅ |
+| `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD` | RabbitMQ bilgileri | ✅ |
 | `JWT_SECRET` | Base64 kodlu, en az 256 bit | ✅ |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | İlk açılışta oluşturulan yönetici hesabı | ✅ |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google ile giriş. Kullanmayacaksan örnek değerler kalabilir | ✅ |

@@ -101,6 +101,13 @@
             <artifactId>spring-boot-starter-cache</artifactId>
         </dependency>
 
+        <!-- Faz 7: RabbitMQ (RabbitTemplate, @RabbitListener). Sürüm Boot'tan.
+             DİKKAT: spring-boot-starter-amqp DEĞİL; o, Boot 4.2'de genel AMQP 1.0 desteği demek. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
+        </dependency>
+
         <!-- Boot 4'te Flyway'i uygulama açılırken çalıştıran otomatik yapılandırma bu starter'da.
              Sadece flyway-core yazmak artık yetmiyor. Sürümü Boot yönettiği için yazmıyoruz. -->
         <dependency>
@@ -176,6 +183,13 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Faz 7: testlerde gerçek RabbitMQ container'ı (RabbitMQContainer) -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-rabbitmq</artifactId>
             <scope>test</scope>
         </dependency>
 
