@@ -292,7 +292,9 @@
                     <!-- -Xshare:off : test JVM'inde Class Data Sharing'i kapatır; Mockito agent'ı
       bootstrap classpath'e eklediği için çıkan "Sharing is only supported..." uyarısını önler -->
                     <!--suppress UnresolvedMavenProperty -->   <!-- IntelliJ'e: bu özellik build sırasında üretiliyor, uyarma -->
-                    <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
+                    <!-- Tırnaklar şart: jar yolu kullanıcı klasöründen geçer. "C:\Users\Yunus Emre ..." gibi
+                         boşluklu bir yol tırnaksız bölünür ve test JVM'i hiç başlamaz -->
+                    <argLine>@{argLine} "-javaagent:${org.mockito:mockito-core:jar}" -Xshare:off</argLine>
                 </configuration>
             </plugin>
         </plugins>

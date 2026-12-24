@@ -1,6 +1,7 @@
 package com.yunus.support;
 
 import com.yunus.config.RabbitMqConfig;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.AmqpAdmin;
@@ -27,6 +28,12 @@ class RabbitMqBaglantiTest extends AbstractIntegrationTest {
     @Autowired
     Queue notificationQueue;         // RabbitMqConfig'teki tanım
 
+    // Testler aynı kuyruğu paylaşır: başka testten kalan mesaj sırayı bozmasın
+    @BeforeEach
+    void kuyruguBosalt() {
+        amqpAdmin.purgeQueue(RabbitMqConfig.NOTIFICATION_QUEUE);
+    }
+
     @Test
     @DisplayName("bildirim kuyruğu RabbitMQ'da oluştu; kalıcı ve quorum türünde")
     void bildirimKuyruguOlusur() {
@@ -42,7 +49,7 @@ class RabbitMqBaglantiTest extends AbstractIntegrationTest {
         List<Object> etiketler = List.of(
                 "order.created", "order.paid", "order.cancelled", "order.shipped", "order.delivered");
 
-        // Kurala uymuyor: kuyruğa düşseydi ilk sırada bu gelirdi
+        // Kurala uymuyor: kuyruğa hiç düşmemeli
         rabbitTemplate.convertAndSend(RabbitMqConfig.ORDER_EXCHANGE, "payment.created", "bu gelmemeli");
         for (Object etiket : etiketler) {
             rabbitTemplate.convertAndSend(RabbitMqConfig.ORDER_EXCHANGE, (String) etiket, etiket);
@@ -53,6 +60,8 @@ class RabbitMqBaglantiTest extends AbstractIntegrationTest {
             gelenler.add(rabbitTemplate.receiveAndConvert(RabbitMqConfig.NOTIFICATION_QUEUE, BEKLEME_MS));
         }
 
-        assertThat(gelenler).isEqualTo(etiketler);
+        // Sıra önemsiz: tek tek convertAndSend sırayı garanti etmez (sırayı OutboxRelayTest sınıyor)
+        assertThat(gelenler).containsExactlyInAnyOrderElementsOf(etiketler);
+        assertThat(rabbitTemplate.receiveAndConvert(RabbitMqConfig.NOTIFICATION_QUEUE, 500)).isNull();   // fazlası yok
     }
 }
