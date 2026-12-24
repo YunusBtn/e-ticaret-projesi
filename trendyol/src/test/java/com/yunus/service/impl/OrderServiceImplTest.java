@@ -7,6 +7,8 @@ import com.yunus.entity.OrderItem;
 import com.yunus.entity.Product;
 import com.yunus.entity.User;
 import com.yunus.enums.OrderStatus;
+import com.yunus.event.OrderEvent;
+import com.yunus.event.OrderEvent.CancelReason;
 import com.yunus.enums.Role;
 import com.yunus.exception.BusinessException;
 import com.yunus.exception.ErrorType;
@@ -30,6 +32,7 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -68,6 +71,10 @@ class OrderServiceImplTest {
 
     @Mock
     ProductService productService;
+
+    // Faz 7: olay yayıncısı. Mock olmazsa Mockito constructor'a null verir ve publishEvent NPE atar
+    @Mock
+    ApplicationEventPublisher eventPublisher;
 
     @Captor
     ArgumentCaptor<Order> orderCaptor;
@@ -235,6 +242,7 @@ class OrderServiceImplTest {
 
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.VALIDATION_ERROR);
             verifyNoInteractions(orderRepository);
+            verifyNoInteractions(eventPublisher);
         }
 
         @Test
@@ -247,6 +255,7 @@ class OrderServiceImplTest {
 
             assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPED);
             verify(orderMapper).toResponse(order);
+            verify(eventPublisher).publishEvent(new OrderEvent.Shipped(SIPARIS_ID, SAHIP_ID));
         }
 
         @Test
@@ -261,6 +270,7 @@ class OrderServiceImplTest {
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.INVALID_STATUS_TRANSITION);
             assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING);
             verifyNoInteractions(orderMapper);
+            verifyNoInteractions(eventPublisher);
         }
     }
 
@@ -272,11 +282,13 @@ class OrderServiceImplTest {
         @DisplayName("bekleyen sipariş ödendi olarak işaretlenir: PENDING → PAID")
         void bekleyenSiparis_odendiOlur() {
             Order order = siparis(SIPARIS_ID, SAHIP_ID, OrderStatus.PENDING);
+            order.setTotalPrice(new BigDecimal("99.90"));
             when(orderRepository.findById(SIPARIS_ID)).thenReturn(Optional.of(order));
 
             orderService.markAsPaid(SIPARIS_ID);
 
             assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
+            verify(eventPublisher).publishEvent(new OrderEvent.Paid(SIPARIS_ID, SAHIP_ID, new BigDecimal("99.90")));
         }
 
         @Test
@@ -290,6 +302,7 @@ class OrderServiceImplTest {
 
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.INVALID_STATUS_TRANSITION);
             assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+            verifyNoInteractions(eventPublisher);
         }
     }
 
@@ -315,6 +328,7 @@ class OrderServiceImplTest {
             verify(productService, times(2)).increaseStock(anyLong(), anyInt());
 
             verify(orderMapper).toResponse(order);
+            verify(eventPublisher).publishEvent(new OrderEvent.Cancelled(SIPARIS_ID, SAHIP_ID, CancelReason.CUSTOMER));
         }
 
         @Test
@@ -344,6 +358,7 @@ class OrderServiceImplTest {
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.INVALID_STATUS_TRANSITION);
             assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPED);
             verifyNoInteractions(productService);
+            verifyNoInteractions(eventPublisher);
         }
 
         @Test
@@ -359,6 +374,7 @@ class OrderServiceImplTest {
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.NOT_FOUND);
             assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING);
             verifyNoInteractions(productService);
+            verifyNoInteractions(eventPublisher);
         }
     }
 
@@ -399,6 +415,12 @@ class OrderServiceImplTest {
                     .allSatisfy(kalem -> assertThat(kalem.getOrder()).isSameAs(kaydedilen));
 
             verify(orderMapper).toResponse(kaydedilmisSiparis);
+
+            // Olay doğru kullanıcı ve toplam tutarla, bir kez yayınlandı
+            ArgumentCaptor<OrderEvent.Created> olay = ArgumentCaptor.forClass(OrderEvent.Created.class);
+            verify(eventPublisher).publishEvent(olay.capture());
+            assertThat(olay.getValue().userId()).isEqualTo(SAHIP_ID);
+            assertThat(olay.getValue().totalPrice()).isEqualByComparingTo("159.97");
         }
 
         @Test
@@ -413,6 +435,7 @@ class OrderServiceImplTest {
             assertThat(hata.getErrorType()).isEqualTo(ErrorType.NOT_FOUND);
             verifyNoInteractions(productService);
             verify(orderRepository, never()).save(any());
+            verifyNoInteractions(eventPublisher);
         }
 
         @Test
@@ -432,6 +455,7 @@ class OrderServiceImplTest {
 
             verify(orderRepository, never()).save(any());
             verifyNoInteractions(orderMapper);
+            verifyNoInteractions(eventPublisher);
         }
         @Test
         @DisplayName("kalemler hangi sırayla gelirse gelsin stok ürün id sırasıyla düşürülür (deadlock önlemi)")

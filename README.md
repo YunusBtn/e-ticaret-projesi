@@ -135,10 +135,6 @@ Swagger arayüzü: http://localhost:8080/swagger-ui/index.html
 
 Compose ile çalıştırırken zorunlu bir değer eksikse uygulama başlamaz.
 
-### Ortam değişkenleri
-
-Compose ile çalıştırırken zorunlu bir değer eksikse uygulama başlamaz.
-
 | Değişken | Açıklama | Zorunlu |
 |---|---|:---:|
 | `DB_USERNAME`, `DB_PASSWORD` | Veritabanı bilgileri | ✅ |

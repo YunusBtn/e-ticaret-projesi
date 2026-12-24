@@ -8,6 +8,8 @@ import com.yunus.entity.Order;
 import com.yunus.entity.OrderItem;
 import com.yunus.entity.Product;
 import com.yunus.entity.User;
+import com.yunus.event.OrderEvent;
+import com.yunus.event.OrderEvent.CancelReason;
 import com.yunus.enums.OrderStatus;
 import com.yunus.exception.BusinessException;
 import com.yunus.exception.ErrorType;
@@ -17,6 +19,7 @@ import com.yunus.repository.OrderRepository;
 import com.yunus.repository.UserRepository;
 import com.yunus.util.PageableValidator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +41,10 @@ public class OrderServiceImpl implements OrderService {
     private final UserRepository userRepository;
     private final ProductService productService;
     private final IdempotencyService idempotencyService;
+
+    // Spring'in duyuru aracı: publishEvent(...) ile "şu oldu" deriz, kimin dinlediğini bilmeyiz.
+    // Bugün OutboxWriter dinliyor. Yarın dinleyen değişse bu sınıfa dokunmayız (gevşek bağlılık).
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -97,20 +104,29 @@ public class OrderServiceImpl implements OrderService {
 
         Order savedOrder = orderRepository.save(order);
 
+        // "Sipariş oluştu" diye duyur. save'den SONRA: siparişin id'si ancak kaydedilince oluşur.
+        // Aynı Idempotency-Key ile tekrar gelen istek bu metoda hiç girmez, ikinci duyuru yapılmaz.
+        eventPublisher.publishEvent(new OrderEvent.Created(order.getId(), user.getId(), total));
+
         return orderMapper.toResponse(savedOrder);
     }
 
     @Override
     @Transactional
     public void markAsPaid(Long orderId) {
-        changeStatus(findOrderOrThrow(orderId), OrderStatus.PAID);
+        Order order = findOrderOrThrow(orderId);
+        changeStatus(order, OrderStatus.PAID);
+
+        // "Ödendi" diye duyur. PaymentServiceImpl.createPayment'ın transaction'ı içindeyiz:
+        // ödeme geri alınırsa bu duyurunun outbox satırı da geri alınır.
+        eventPublisher.publishEvent(new OrderEvent.Paid(order.getId(), ownerId(order), order.getTotalPrice()));
     }
 
     @Override
     @Transactional
     public OrderResponse cancelOrder(Long orderId, UserPrincipal principal) {
         Order order = getOrderEntityForOwner(orderId, principal);
-        cancelAndRestoreStock(order);
+        cancelAndRestoreStock(order, CancelReason.CUSTOMER);
         return orderMapper.toResponse(order);
     }
 
@@ -121,15 +137,18 @@ public class OrderServiceImpl implements OrderService {
         if (order.getStatus() != OrderStatus.PENDING) {
             return false;   // listelendikten sonra ödenmiş ya da iptal edilmiş: dokunma
         }
-        cancelAndRestoreStock(order);
+        cancelAndRestoreStock(order, CancelReason.TIMEOUT);
         return true;
     }
 
-    private void cancelAndRestoreStock(Order order) {
+    // Müşteri iptali ve zaman aşımı aynı yoldan geçer; reason hangisi olduğunu olaya taşır
+    private void cancelAndRestoreStock(Order order, CancelReason reason) {
         changeStatus(order, OrderStatus.CANCELLED);
         for (OrderItem item : order.getOrderItems()) {
             productService.increaseStock(item.getProduct().getId(), item.getQuantity());
         }
+        // Durum değişti ve stok iade edildi; şimdi "iptal oldu" diye duyur
+        eventPublisher.publishEvent(new OrderEvent.Cancelled(order.getId(), ownerId(order), reason));
     }
 
     @Override
@@ -158,6 +177,14 @@ public class OrderServiceImpl implements OrderService {
         }
         Order order = findOrderOrThrow(orderId);
         changeStatus(order, newStatus);
+
+        // Metodun başındaki kontrol sayesinde newStatus burada sadece SHIPPED ya da DELIVERED olabilir.
+        // changeStatus'tan SONRA duyuruyoruz: geçiş yasaksa hata fırlar ve buraya gelinmez.
+        OrderEvent olay = newStatus == OrderStatus.SHIPPED
+                ? new OrderEvent.Shipped(order.getId(), ownerId(order))
+                : new OrderEvent.Delivered(order.getId(), ownerId(order));
+        eventPublisher.publishEvent(olay);
+
         return orderMapper.toResponse(order);
     }
 
@@ -201,6 +228,11 @@ public class OrderServiceImpl implements OrderService {
             throw orderNotFound(order.getId());
         }
 
+    }
+
+    // Sipariş sahibinin id'si: olaylara yazıyoruz ki bildirimin kime gideceği belli olsun
+    private static Long ownerId(Order order) {
+        return order.getUser().getId();
     }
 
     private void changeStatus(Order order, OrderStatus target) {
