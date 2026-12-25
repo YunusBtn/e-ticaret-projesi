@@ -33,10 +33,13 @@ public class NotificationServiceImpl implements NotificationService {
     private static final Set<String> NOTIFICATION_SORT_FIELDS = Set.of("id", "createdAt");
 
 
+    // NotificationConsumer çağırır. Bildirim, consumer'ın transaction'ı içinde yazılır.
+    // Silinmiş kullanıcıya bildirim yazılmaz (deletedAt kontrolü).
     @Override
+    @Transactional
     public NotificationResponse createNotification(Long userId, String message, NotificationType type) {
-        User user = userRepository.findById(userId).
-                orElseThrow(() -> new BusinessException(ErrorType.NOT_FOUND, "Kullanıcı bulunamadı, id: " + userId));
+        User user = userRepository.findByIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new BusinessException(ErrorType.NOT_FOUND, "Kullanıcı bulunamadı, id: " + userId));
 
         Notification notification = Notification.builder()
                 .user(user)

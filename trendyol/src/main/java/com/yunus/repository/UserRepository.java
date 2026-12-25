@@ -29,6 +29,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByIdAndDeletedAtIsNull(Long id);
 
+    boolean existsByIdAndDeletedAtIsNull(Long id);
+
     Page<User> findAllByDeletedAtIsNull(Pageable pageable);
 
     Optional<User> findByUsernameAndDeletedAtIsNull(String username);
