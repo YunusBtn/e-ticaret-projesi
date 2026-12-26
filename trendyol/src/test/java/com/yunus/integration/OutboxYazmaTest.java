@@ -1,5 +1,6 @@
 package com.yunus.integration;
 
+import com.yunus.config.RequestIdFilter;
 import com.yunus.dto.order.OrderItemRequest;
 import com.yunus.dto.order.OrderRequest;
 import com.yunus.entity.Product;
@@ -16,6 +17,7 @@ import com.yunus.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -84,6 +86,13 @@ class OutboxYazmaTest extends AbstractIntegrationTest {
                 """, String.class, String.valueOf(siparisId));
     }
 
+    private String requestId(Long siparisId) {
+        return jdbcTemplate.queryForObject("""
+                select request_id from trendyol.outbox_events
+                where payload -> 'data' ->> 'orderId' = ?
+                """, String.class, String.valueOf(siparisId));
+    }
+
     private String iptalNedeni(Long siparisId) {
         return jdbcTemplate.queryForObject("""
                 select payload -> 'data' ->> 'reason' from trendyol.outbox_events
@@ -142,6 +151,23 @@ class OutboxYazmaTest extends AbstractIntegrationTest {
         assertThat(satir.get("user_id")).isEqualTo(String.valueOf(musteri.getId()));
         assertThat(new BigDecimal((String) satir.get("total_price"))).isEqualByComparingTo("30");
         assertThat(satir.get("published_at")).isNull();                               // henüz gönderilmedi
+    }
+
+    @Test
+    @DisplayName("isteğin requestId'si outbox satırına yazılır; istek yoksa (zamanlanmış iş) boş kalır")
+    void requestId_satiraYazilir() {
+        Long istekten;
+        // RequestIdFilter'ın gerçek istekte yaptığını taklit ediyoruz
+        MDC.put(RequestIdFilter.MDC_KEY, "a1b2c3d4");
+        try {
+            istekten = siparisVer();
+        } finally {
+            MDC.remove(RequestIdFilter.MDC_KEY);
+        }
+        Long isteksiz = siparisVer();
+
+        assertThat(requestId(istekten)).isEqualTo("a1b2c3d4");
+        assertThat(requestId(isteksiz)).isNull();
     }
 
     @Test

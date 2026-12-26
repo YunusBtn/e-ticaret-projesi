@@ -10,23 +10,31 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * NE İŞE YARAR? outbox_events tablosuyla konuşur: mesajı yazar, bekleyenleri okur, gönderileni işaretler.
+ * <p>
+ * BAĞLANTILARI: OutboxWriter save(...) ile yazar; OutboxRelay lockUnpublished(...) ile okur, markPublished(...) ile işaretler.
+ */
 @Repository
 @RequiredArgsConstructor
 public class OutboxRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public void save(UUID eventId, String eventType, String payload) {
+    /** @param requestId mesajı doğuran isteğin takip numarası; istek yoksa null */
+    public void save(UUID eventId, String eventType, String payload, String requestId) {
         jdbcTemplate.update("""
-                insert into trendyol.outbox_events (event_id, event_type, payload)
-                values (?, ?, cast(? as jsonb))
-                """, eventId, eventType, payload);
+                insert into trendyol.outbox_events (event_id, event_type, payload, request_id)
+                values (?, ?, cast(? as jsonb), ?)
+                """, eventId, eventType, payload, requestId);
     }
 
+    // for update skip locked: satırı kilitle, başka kopyanın kilitlediğini beklemeden atla (aynı mesaj iki kez gitmesin).
+    // MANDATORY: kilit transaction bitince kalkar; transaction yoksa kilit de anlamsız olur, o yüzden hata ver
     @Transactional(propagation = Propagation.MANDATORY)
     public List<OutboxMessage> lockUnpublished(int limit) {
         return jdbcTemplate.query("""
-                        select id, event_id, event_type, payload::text as payload
+                        select id, event_id, event_type, payload::text as payload, request_id
                         from trendyol.outbox_events
                         where published_at is null
                         order by id
@@ -37,7 +45,8 @@ public class OutboxRepository {
                         rs.getLong("id"),
                         rs.getObject("event_id", UUID.class),
                         rs.getString("event_type"),
-                        rs.getString("payload")),
+                        rs.getString("payload"),
+                        rs.getString("request_id")),
                 limit);
     }
 

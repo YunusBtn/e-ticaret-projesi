@@ -1,6 +1,7 @@
 package com.yunus.integration;
 
 import com.yunus.config.RabbitMqConfig;
+import com.yunus.config.RequestIdFilter;
 import com.yunus.consumer.NotificationConsumer;
 import com.yunus.dto.order.OrderItemRequest;
 import com.yunus.dto.order.OrderRequest;
@@ -8,6 +9,7 @@ import com.yunus.entity.Product;
 import com.yunus.entity.User;
 import com.yunus.enums.NotificationType;
 import com.yunus.enums.Role;
+import com.yunus.event.OrderEvent;
 import com.yunus.exception.BusinessException;
 import com.yunus.model.UserPrincipal;
 import com.yunus.outbox.OutboxRelay;
@@ -20,14 +22,18 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageListenerContainer;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.listener.RabbitListenerEndpointRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
@@ -53,6 +59,7 @@ class NotificationConsumerTest extends AbstractIntegrationTest {
     @Autowired ProductRepository productRepository;
     @Autowired JdbcTemplate jdbcTemplate;
     @Autowired AmqpAdmin amqpAdmin;
+    @Autowired RabbitTemplate rabbitTemplate;
 
     private User musteri;
 
@@ -122,6 +129,41 @@ class NotificationConsumerTest extends AbstractIntegrationTest {
         } finally {
             dinleyici.stop();   // diğer testler kuyruğu kendileri okuyor
         }
+    }
+
+    @Test
+    @DisplayName("requestId log'da kesintisiz: consumer'ın başarı satırında da Spring'in hata satırında da görünür")
+    @ExtendWith(OutputCaptureExtension.class)
+    void requestId_logdaTasinir(CapturedOutput log) {
+        MessageListenerContainer dinleyici = listenerRegistry.getListenerContainer(NotificationConsumer.NAME);
+        dinleyici.start();
+        try {
+            rabbitTemplate.send(RabbitMqConfig.ORDER_EXCHANGE, OrderEvent.PAID,
+                    numarali(mesaj(UUID.randomUUID(), OrderEvent.PAID, odemeVerisi()), "basarili1"));
+            await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                    assertThat(log.getOut()).containsPattern("\\[basarili1].*Bildirim oluşturuldu"));
+
+            // Numarasız mesaj, önceki mesajın numarasını devralmamalı (aynı thread tekrar kullanılır)
+            UUID numarasiz = UUID.randomUUID();
+            rabbitTemplate.send(RabbitMqConfig.ORDER_EXCHANGE, OrderEvent.PAID,
+                    mesaj(numarasiz, OrderEvent.PAID, odemeVerisi()));
+            await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                    assertThat(log.getOut()).containsPattern("INFO \\[] .*Bildirim oluşturuldu.*" + numarasiz));
+
+            // totalPrice eksik: metot hata verir, hatayı Spring yazar
+            rabbitTemplate.send(RabbitMqConfig.ORDER_EXCHANGE, OrderEvent.PAID,
+                    numarali(mesaj(UUID.randomUUID(), OrderEvent.PAID,
+                            "{\"orderId\":42,\"userId\":1}"), "hatali123"));
+            await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                    assertThat(log.getOut()).containsPattern("WARN \\[hatali123].*listener failed"));
+        } finally {
+            dinleyici.stop();
+        }
+    }
+
+    private static Message numarali(Message mesaj, String requestId) {
+        mesaj.getMessageProperties().setHeader(RequestIdFilter.HEADER, requestId);
+        return mesaj;
     }
 
     @Test

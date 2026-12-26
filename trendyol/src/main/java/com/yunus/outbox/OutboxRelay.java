@@ -1,6 +1,7 @@
 package com.yunus.outbox;
 
 import com.yunus.config.RabbitMqConfig;
+import com.yunus.config.RequestIdFilter;
 import com.yunus.repository.OutboxRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,13 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+/**
+ * NE İŞE YARAR? outbox tablosunda bekleyen mesajları RabbitMQ'ya taşır.
+ * <p>
+ * HANGİ SORUN? RabbitMQ kapalıyken mesajlar kaybolmaz: "aldım" cevabı (confirm) gelmeden satır gönderildi sayılmaz.
+ * <p>
+ * BAĞLANTILARI: OutboxRelayJob saniyede bir çağırır -> OutboxRepository'den okur -> RabbitMQ -> NotificationConsumer.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -73,11 +81,18 @@ public class OutboxRelay {
     }
 
     private static Message toAmqpMessage(OutboxMessage mesaj) {
-        return MessageBuilder.withBody(mesaj.payload().getBytes(StandardCharsets.UTF_8))
+        Message amqpMesaji = MessageBuilder.withBody(mesaj.payload().getBytes(StandardCharsets.UTF_8))
                 .setContentType(MessageProperties.CONTENT_TYPE_JSON)
                 .setContentEncoding(StandardCharsets.UTF_8.name())
                 .setMessageId(mesaj.eventId().toString())
                 .build();
+
+        // Takip numarası gövdeye (JSON) değil header'a: iş verisi değil, log takibi için.
+        // HTTP'deki adla aynı (X-Request-Id). Tüketen taraf: RabbitMqConfig.requestIdCustomizer
+        if (mesaj.requestId() != null) {
+            amqpMesaji.getMessageProperties().setHeader(RequestIdFilter.HEADER, mesaj.requestId());
+        }
+        return amqpMesaji;
     }
 
     private static void waitForConfirms(Map<OutboxMessage, CorrelationData> gonderilenler) {

@@ -1,6 +1,7 @@
 package com.yunus.integration;
 
 import com.yunus.config.RabbitMqConfig;
+import com.yunus.config.RequestIdFilter;
 import com.yunus.event.OrderEvent;
 import com.yunus.outbox.OutboxRelay;
 import com.yunus.repository.OutboxRepository;
@@ -104,7 +105,7 @@ class OutboxRelayTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("hiçbir kuyruğa uymayan mesaj gönderildi sayılmaz, arkasındakini de engellemez")
     void yonlendirilemeyen_isaretlenmez() {
-        outboxRepository.save(UUID.randomUUID(), "yanlis.etiket", "{}");
+        outboxRepository.save(UUID.randomUUID(), "yanlis.etiket", "{}", null);
         yayinla(new OrderEvent.Paid(42L, 7L, BigDecimal.TEN));
 
         assertThat(outboxRelay.publishBatch()).isEqualTo(1);
@@ -113,6 +114,20 @@ class OutboxRelayTest extends AbstractIntegrationTest {
         assertThat(jdbcTemplate.queryForList(
                 "select event_type from trendyol.outbox_events where published_at is null", String.class))
                 .containsExactly("yanlis.etiket");
+    }
+
+    @Test
+    @DisplayName("requestId mesajın header'ında gider; numarası olmayan mesajda header hiç olmaz")
+    void requestId_headerdaGider() {
+        outboxRepository.save(UUID.randomUUID(), OrderEvent.PAID, "{}", "a1b2c3d4");
+        outboxRepository.save(UUID.randomUUID(), OrderEvent.PAID, "{}", null);
+
+        assertThat(outboxRelay.publishBatch()).isEqualTo(2);
+
+        assertThat(kuyruktanAl().getMessageProperties().getHeaders())
+                .containsEntry(RequestIdFilter.HEADER, "a1b2c3d4");
+        assertThat(kuyruktanAl().getMessageProperties().getHeaders())
+                .doesNotContainKey(RequestIdFilter.HEADER);
     }
 
     @Test

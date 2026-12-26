@@ -40,8 +40,8 @@ class OutboxRelayHataTest {
     @BeforeEach
     void ikiMesajBekliyor() {
         when(outboxRepository.lockUnpublished(anyInt())).thenReturn(List.of(
-                new OutboxMessage(1L, UUID.randomUUID(), "order.created", "{}"),
-                new OutboxMessage(2L, UUID.randomUUID(), "order.paid", "{}")));
+                new OutboxMessage(1L, UUID.randomUUID(), "order.created", "{}", null),
+                new OutboxMessage(2L, UUID.randomUUID(), "order.paid", "{}", null)));
     }
 
     @Test
