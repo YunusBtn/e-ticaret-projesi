@@ -28,7 +28,7 @@ import java.util.concurrent.TimeoutException;
  * <p>
  * HANGİ SORUN? RabbitMQ kapalıyken mesajlar kaybolmaz: "aldım" cevabı (confirm) gelmeden satır gönderildi sayılmaz.
  * <p>
- * BAĞLANTILARI: OutboxRelayJob saniyede bir çağırır -> OutboxRepository'den okur -> RabbitMQ -> NotificationConsumer.
+ * BAĞLANTILARI: OutboxRelayJob çağırır -> OutboxRepository'den okur -> RabbitMQ -> NotificationConsumer.
  */
 @Component
 @RequiredArgsConstructor
