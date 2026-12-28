@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * HANGİ SORUN? RabbitMQ kapalıysa siparişler alınmaya devam eder, mesajlar outbox'ta birikir. Kimse fark etmezse
  * müşteriler saatlerce bildirim alamaz.
  * <p>
- * BAĞLANTILARI: OutboxRelay saniyede bir gönderir; bu sınıf onun yetişip yetişmediğine bakar.
+ * BAĞLANTILARI: OutboxRelay gönderir; bu sınıf onun yetişip yetişmediğine bakar.
  * DeadLetterCheckJob'ın gönderen taraftaki eşi.
  */
 @Component
