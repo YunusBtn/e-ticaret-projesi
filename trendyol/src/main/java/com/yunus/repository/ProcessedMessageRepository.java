@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Repository
@@ -23,4 +24,10 @@ public class ProcessedMessageRepository {
                 """, eventId, consumer);
         return eklenenSatir == 1;
     }
+
+    public int deleteProcessedBefore(LocalDateTime sinir) {
+        return jdbcTemplate.update("delete from trendyol.processed_messages where processed_at < ?", sinir);
+    }
+
+
 }

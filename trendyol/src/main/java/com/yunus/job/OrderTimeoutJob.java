@@ -3,6 +3,7 @@ package com.yunus.job;
 import com.yunus.repository.OrderRepository;
 import com.yunus.service.OrderService;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -38,6 +39,8 @@ public class OrderTimeoutJob {
 
     // Burada @Transactional YOK: her sipariş, cancelExpiredOrder'ın kendi transaction'ında iptal edilir
     @Scheduled(fixedDelayString = "${app.order.timeout-check-interval}")
+    // Çift iptali @Version zaten önlüyor; kilit, iki kopyanın aynı siparişlerle boşuna çakışmasını önler
+    @SchedulerLock(name = "order-timeout", lockAtLeastFor = "${app.order.timeout-check-interval}")
     public void cancelExpiredOrders() {
         LocalDateTime sinir = LocalDateTime.now(clock).minus(paymentTimeout);
         List<Long> ids = orderRepository.findExpiredPendingIds(sinir, PageRequest.of(0, BATCH_SIZE));

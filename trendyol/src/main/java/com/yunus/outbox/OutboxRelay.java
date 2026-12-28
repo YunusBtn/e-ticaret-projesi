@@ -88,7 +88,7 @@ public class OutboxRelay {
                 .build();
 
         // Takip numarası gövdeye (JSON) değil header'a: iş verisi değil, log takibi için.
-        // HTTP'deki adla aynı (X-Request-Id). Tüketen taraf: RabbitMqConfig.requestIdCustomizer
+        // HTTP'deki adla aynı (X-Request-Id). Tüketen taraf: RabbitMqConfig.listenerCustomizer
         if (mesaj.requestId() != null) {
             amqpMesaji.getMessageProperties().setHeader(RequestIdFilter.HEADER, mesaj.requestId());
         }

@@ -35,6 +35,8 @@
 
         <jjwt.version>0.13.0</jjwt.version>
 
+        <shedlock.version>7.13.0</shedlock.version>
+
         <!-- Surefire'ın @{argLine} ifadesi için boş başlangıç değeri.
              Tanımsız kalırsa Surefire "@{argLine}" metnini olduğu gibi JVM'e verir
              ve test JVM'i başlarken çöker. -->
@@ -106,6 +108,20 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-rabbitmq</artifactId>
+        </dependency>
+
+        <!-- Faz 7: zamanlanmış iş, kaç kopya çalışırsa çalışsın aynı anda tek kopyada çalışsın.
+             Spring Boot bu kütüphanenin sürümünü yönetmiyor, o yüzden kendimiz yazıyoruz. -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+        <!-- Kilidi PostgreSQL'de tutan parça -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>${shedlock.version}</version>
         </dependency>
 
         <!-- Boot 4'te Flyway'i uygulama açılırken çalıştıran otomatik yapılandırma bu starter'da.

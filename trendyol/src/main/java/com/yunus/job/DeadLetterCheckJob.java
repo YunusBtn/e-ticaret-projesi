@@ -3,6 +3,7 @@ package com.yunus.job;
 import com.yunus.config.RabbitMqConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.QueueInformation;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,6 +25,7 @@ public class DeadLetterCheckJob {
 
     // @Scheduled unutulursa hata çıkmaz, uyarı da hiç gelmez (DeadLetterCheckJobTest yakalar)
     @Scheduled(fixedDelayString = "${app.messaging.dlq-check-interval}")
+    @SchedulerLock(name = "dlq-check", lockAtLeastFor = "${app.messaging.dlq-check-interval}")   // aynı uyarı iki kez yazılmasın
     public void warnIfNotEmpty() {
         QueueInformation dlq = amqpAdmin.getQueueInfo(RabbitMqConfig.NOTIFICATION_DLQ);
 

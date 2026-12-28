@@ -7,13 +7,15 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * NE İŞE YARAR? outbox_events tablosuyla konuşur: mesajı yazar, bekleyenleri okur, gönderileni işaretler.
+ * NE İŞE YARAR? outbox_events tablosuyla konuşur: mesajı yazar, bekleyenleri okur, gönderileni işaretler, eskiyi siler.
  * <p>
  * BAĞLANTILARI: OutboxWriter save(...) ile yazar; OutboxRelay lockUnpublished(...) ile okur, markPublished(...) ile işaretler.
+ * MessageCleanupJob eskileri siler, OutboxCheckJob gönderilemeyenleri sayar.
  */
 @Repository
 @RequiredArgsConstructor
@@ -53,5 +55,18 @@ public class OutboxRepository {
     public void markPublished(long id) {
         jdbcTemplate.update(
                 "update trendyol.outbox_events set published_at = localtimestamp where id = ?", id);
+    }
+
+    // DİKKAT: created_at değil published_at. RabbitMQ günlerce kapalı kalırsa eski ama GÖNDERİLMEMİŞ mesajlar olur.
+    // Onların published_at'i null; null ile karşılaştırma doğru sayılmaz, bu yüzden silinmezler
+    public int deletePublishedBefore(LocalDateTime sinir) {
+        return jdbcTemplate.update("delete from trendyol.outbox_events where published_at < ?", sinir);
+    }
+
+    public int countUnpublishedBefore(LocalDateTime sinir) {
+        return jdbcTemplate.queryForObject("""
+                select count(*) from trendyol.outbox_events
+                where published_at is null and created_at < ?
+                """, Integer.class, sinir);
     }
 }
