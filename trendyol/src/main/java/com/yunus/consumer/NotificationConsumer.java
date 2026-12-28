@@ -80,7 +80,7 @@ public class NotificationConsumer {
 
         // 5) Bildirimi yaz
         notificationService.createNotification(userId, bildirim.metin(), bildirim.tur());
-        // Yolculuğun son satırı. requestId'yi RabbitMqConfig.requestIdCustomizer MDC'ye koydu, satıra kendiliğinden eklenir
+        // Yolculuğun son satırı. requestId'yi RabbitMqConfig.listenerCustomizer MDC'ye koydu, satıra kendiliğinden eklenir
         log.info("Bildirim oluşturuldu: eventType={}, eventId={}, userId={}", eventType, eventId, userId);
     }
 

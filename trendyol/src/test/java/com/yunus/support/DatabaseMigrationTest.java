@@ -30,17 +30,17 @@ class DatabaseMigrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Flyway V1–V12 boş veritabanına sorunsuz uygulandı")
+    @DisplayName("Flyway V1–V13 boş veritabanına sorunsuz uygulandı")
     void flywayMigrationlariUygulandi() {
         Integer basarili = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM trendyol.flyway_schema_history WHERE success = true AND type = 'SQL'",
                 Integer.class);
-        assertThat(basarili).isEqualTo(12);
+        assertThat(basarili).isEqualTo(13);
 
         String sonSurum = jdbcTemplate.queryForObject(
                 "SELECT max(version::int)::text FROM trendyol.flyway_schema_history WHERE success = true AND type = 'SQL'",
                 String.class);
-        assertThat(sonSurum).isEqualTo("12");
+        assertThat(sonSurum).isEqualTo("13");
 
         Integer semaSatiri = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM trendyol.flyway_schema_history WHERE type = 'SCHEMA'",
