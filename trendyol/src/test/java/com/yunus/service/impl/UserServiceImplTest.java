@@ -1,5 +1,6 @@
 package com.yunus.service.impl;
 
+import com.yunus.dto.user.ChangePasswordRequest;
 import com.yunus.entity.User;
 import com.yunus.enums.OrderStatus;
 import com.yunus.enums.Role;
@@ -267,6 +268,64 @@ class UserServiceImplTest {
             verify(notificationRepository).deleteByUserId(HEDEF_ID);
             verify(refreshTokenService).revokeAllForUser(HEDEF_ID);
             verify(userIdentityRepository).deleteByUserId(HEDEF_ID);
+        }
+    }
+
+    // Bu metodun hiç testi yoktu; şifresiz hesaptaki açık o yüzden fark edilmemişti.
+    // Reddedilen durumlarda sadece hataya bakmak yetmez: şifrenin gerçekten DEĞİŞMEDİĞİNİ de kontrol ediyoruz
+    @Nested
+    @DisplayName("changePassword()")
+    class ChangePassword {
+
+        private static ChangePasswordRequest istek(String mevcut, String yeni) {
+            ChangePasswordRequest istek = new ChangePasswordRequest();
+            istek.setCurrentPassword(mevcut);
+            istek.setNewPassword(yeni);
+            return istek;
+        }
+
+        @Test
+        @DisplayName("Google hesabı (şifresi yok) → reddedilir, şifre yazılmaz, oturumlara dokunulmaz")
+        void sifresiYok_reddedilir() {
+            User user = kullanici(HEDEF_ID, Role.USER);
+            user.setPassword(null);   // Google ile açılmış hesap
+            when(userRepository.findByIdAndDeletedAtIsNull(HEDEF_ID)).thenReturn(Optional.of(user));
+
+            BusinessException hata = assertThrows(BusinessException.class,
+                    () -> userService.changePassword(HEDEF_ID, istek(null, "yeniSifre1")));
+
+            assertThat(hata.getErrorType()).isEqualTo(ErrorType.PASSWORD_NOT_SET);
+            assertThat(user.getPassword()).isNull();
+            verifyNoInteractions(refreshTokenService);   // reddedilen istek kullanıcının oturumlarını kapatmamalı
+        }
+
+        @Test
+        @DisplayName("mevcut şifre yanlış → reddedilir")
+        void mevcutSifreYanlis_reddedilir() {
+            User user = kullanici(HEDEF_ID, Role.USER);
+            when(userRepository.findByIdAndDeletedAtIsNull(HEDEF_ID)).thenReturn(Optional.of(user));
+            when(passwordEncoder.matches("yanlis", ESKI_SIFRE_HASH)).thenReturn(false);
+
+            BusinessException hata = assertThrows(BusinessException.class,
+                    () -> userService.changePassword(HEDEF_ID, istek("yanlis", "yeniSifre1")));
+
+            assertThat(hata.getErrorType()).isEqualTo(ErrorType.CURRENT_PASSWORD_INVALID);
+            assertThat(user.getPassword()).isEqualTo(ESKI_SIFRE_HASH);
+            verifyNoInteractions(refreshTokenService);
+        }
+
+        @Test
+        @DisplayName("mevcut şifre doğru → şifre değişir, bütün oturumlar kapanır")
+        void mevcutSifreDogru_degisir() {
+            User user = kullanici(HEDEF_ID, Role.USER);
+            when(userRepository.findByIdAndDeletedAtIsNull(HEDEF_ID)).thenReturn(Optional.of(user));
+            when(passwordEncoder.matches("eskiSifre", ESKI_SIFRE_HASH)).thenReturn(true);
+            when(passwordEncoder.encode("yeniSifre1")).thenReturn(YENI_SIFRE_HASH);
+
+            userService.changePassword(HEDEF_ID, istek("eskiSifre", "yeniSifre1"));
+
+            assertThat(user.getPassword()).isEqualTo(YENI_SIFRE_HASH);   // şifrenin kendisi değil özeti yazıldı
+            verify(refreshTokenService).revokeAllForUser(HEDEF_ID);
         }
     }
 }
