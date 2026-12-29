@@ -110,6 +110,17 @@
             <artifactId>spring-boot-starter-rabbitmq</artifactId>
         </dependency>
 
+        <!-- Faz 7: e-posta gönderme (JavaMailSender). Sürüm Boot'tan -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <!-- Faz 7: e-postanın HTML şablonunu dolduran araç -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
         <!-- Faz 7: zamanlanmış iş, kaç kopya çalışırsa çalışsın aynı anda tek kopyada çalışsın.
              Spring Boot bu kütüphanenin sürümünü yönetmiyor, o yüzden kendimiz yazıyoruz. -->
         <dependency>

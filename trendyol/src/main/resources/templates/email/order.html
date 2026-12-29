@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--/*
+  NE İŞE YARAR? Sipariş e-postasının gövdesi. EmailConsumer değerleri verir, EmailService doldurur.
+  th:text  : etiketin içini değerle doldurur ve < > gibi karakterleri zararsız hale getirir.
+             th:utext bunu YAPMAZ: kullanıcı adına yazılan HTML e-postada çalışırdı.
+  th:switch: eventType'a uyan TEK bölüm e-postaya girer, diğerleri hiç gitmez.
+  Stiller neden etiketin içinde (style="...")? E-posta programlarının çoğu ayrı CSS dosyasını yüklemez.
+  Bu açıklama bloğu müşteriye gitmez, Thymeleaf siler.
+*/-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Sipariş bilgilendirmesi</title>
+</head>
+<body style="margin:0; padding:24px; background:#f4f4f5; font-family:Arial, sans-serif; color:#27272a;">
+<div style="max-width:560px; margin:0 auto; background:#ffffff; border-radius:8px; padding:32px;">
+
+    <h1 style="margin:0 0 24px; font-size:22px; color:#ea580c;">Trendyol</h1>
+
+    <p>Merhaba <strong th:text="${username}">kullanici</strong>,</p>
+
+    <th:block th:switch="${eventType}">
+        <p th:case="'order.paid'">
+            <strong th:text="${orderId}">42</strong> numaralı siparişinizin ödemesi alındı.
+            Tutar: <strong th:text="|${#numbers.formatDecimal(totalPrice, 1, 'POINT', 2, 'COMMA')} TL|">1.249,90 TL</strong>
+        </p>
+        <p th:case="'order.shipped'">
+            <strong th:text="${orderId}">42</strong> numaralı siparişiniz kargoya verildi.
+        </p>
+        <p th:case="'order.cancelled'">
+            <strong th:text="${orderId}">42</strong> numaralı siparişiniz
+            <span th:text="${timeout} ? 'ödeme süresi dolduğu için' : 'isteğiniz üzerine'">isteğiniz üzerine</span>
+            iptal edildi.
+        </p>
+    </th:block>
+
+    <p style="margin-top:32px; font-size:12px; color:#71717a;">
+        Bu e-posta otomatik gönderildi, lütfen yanıtlamayın.
+    </p>
+</div>
+</body>
+</html>
