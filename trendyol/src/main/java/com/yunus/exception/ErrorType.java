@@ -3,6 +3,13 @@ package com.yunus.exception;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
+/**
+ * NE İŞE YARAR? Uygulamanın bilerek verdiği hataların listesi: her birinin kullanıcıya görünen mesajı ve HTTP kodu.
+ * <p>
+ * HANGİ SORUN? Mesajlar ve kodlar servislere dağılmasın, aynı hata her yerde aynı cevabı versin.
+ * <p>
+ * BAĞLANTILARI: Servisler BusinessException(ErrorType...) fırlatır -> GlobalExceptionHandler buradaki kodu ve mesajı döner.
+ */
 @Getter
 public enum ErrorType {
 
@@ -28,13 +35,15 @@ public enum ErrorType {
     OAUTH2_ACCOUNT_DISABLED("Bu Google hesabına bağlı kullanıcı hesabı kapatılmış", HttpStatus.FORBIDDEN),
     OAUTH2_INVALID_CODE("Giriş kodu geçersiz veya süresi dolmuş, lütfen tekrar giriş yapın", HttpStatus.UNAUTHORIZED),
     CURRENT_PASSWORD_INVALID("Mevcut şifre hatalı veya girilmedi", HttpStatus.BAD_REQUEST),
+    // Google ile açılan hesap şifre değiştirmek isterse. 409: istek doğru yazılmış ama hesabın durumu buna uygun değil
+    PASSWORD_NOT_SET("Bu hesapta şifre tanımlı değil, Google ile giriş yapın", HttpStatus.CONFLICT),
     SERVICE_UNAVAILABLE("Servis geçici olarak kullanılamıyor, lütfen daha sonra tekrar deneyin", HttpStatus.SERVICE_UNAVAILABLE),
     IDEMPOTENCY_KEY_REUSED("Bu Idempotency-Key farklı içerikli bir istekte kullanılmış", HttpStatus.UNPROCESSABLE_CONTENT);
 
 
 
-    private final String message;
-    private final HttpStatus status;
+    private final String message;      // kullanıcıya görünen metin
+    private final HttpStatus status;   // cevabın HTTP kodu
 
     ErrorType(String message, HttpStatus status) {
         this.message = message;
