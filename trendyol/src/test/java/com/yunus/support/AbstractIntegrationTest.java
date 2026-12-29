@@ -6,7 +6,10 @@ import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest //not slice //not mock
 @ActiveProfiles("test")
-@Import({PostgreTestcontainersConfig.class, RedisTestcontainersConfig.class, RabbitTestcontainersConfig.class})
+@Import({PostgreTestcontainersConfig.class,
+        RedisTestcontainersConfig.class,
+        RabbitTestcontainersConfig.class,
+        MailpitTestcontainersConfig.class})
 public abstract class AbstractIntegrationTest {
 
 }

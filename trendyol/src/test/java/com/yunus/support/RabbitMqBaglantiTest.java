@@ -28,10 +28,11 @@ class RabbitMqBaglantiTest extends AbstractIntegrationTest {
     @Autowired
     Queue notificationQueue;         // RabbitMqConfig'teki tanım
 
-    // Testler aynı kuyruğu paylaşır: başka testten kalan mesaj sırayı bozmasın
+    // Testler aynı kuyrukları paylaşır: başka testten kalan mesaj sonucu bozmasın
     @BeforeEach
-    void kuyruguBosalt() {
+    void kuyruklariBosalt() {
         amqpAdmin.purgeQueue(RabbitMqConfig.NOTIFICATION_QUEUE);
+        amqpAdmin.purgeQueue(RabbitMqConfig.EMAIL_QUEUE);
     }
 
     @Test
@@ -44,7 +45,7 @@ class RabbitMqBaglantiTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("order.* etiketli mesajlar bildirim kuyruğuna düşer, başka etiketler düşmez")
+    @DisplayName("order.* bildirim kuyruğuna, üç olayın kopyası e-posta kuyruğuna düşer; başka etiket düşmez")
     void sadeceSiparisMesajlariKuyrugaDuser() {
         List<Object> etiketler = List.of(
                 "order.created", "order.paid", "order.cancelled", "order.shipped", "order.delivered");
@@ -63,5 +64,13 @@ class RabbitMqBaglantiTest extends AbstractIntegrationTest {
         // Sıra önemsiz: tek tek convertAndSend sırayı garanti etmez (sırayı OutboxRelayTest sınıyor)
         assertThat(gelenler).containsExactlyInAnyOrderElementsOf(etiketler);
         assertThat(rabbitTemplate.receiveAndConvert(RabbitMqConfig.NOTIFICATION_QUEUE, 500)).isNull();   // fazlası yok
+
+        // Aynı mesajların kopyası e-posta kuyruğuna da düştü, ama sadece e-posta gerektiren üçü
+        List<Object> epostalar = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            epostalar.add(rabbitTemplate.receiveAndConvert(RabbitMqConfig.EMAIL_QUEUE, BEKLEME_MS));
+        }
+        assertThat(epostalar).containsExactlyInAnyOrder("order.paid", "order.shipped", "order.cancelled");
+        assertThat(rabbitTemplate.receiveAndConvert(RabbitMqConfig.EMAIL_QUEUE, 500)).isNull();
     }
 }

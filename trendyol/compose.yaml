@@ -68,6 +68,19 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  # Sahte e-posta kutusu: uygulamanın gönderdiği e-postaları gösterir, hiçbirini dışarı göndermez.
+  # Sadece geliştirme içindir. Diske kaydetmiyoruz: container silinince e-postalar da gider, sorun değil
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: trendyol-mailpit
+    environment:
+      TZ: Europe/Istanbul
+    ports:
+      - "127.0.0.1:1025:1025"   # SMTP: uygulama e-postayı buraya verir
+      - "127.0.0.1:8025:8025"   # gelen kutusu (tarayıcı)
+    restart: unless-stopped
+    # healthcheck yazmadık: image'ın içinde hazır geliyor
+
   app:
     build: .
     image: trendyol-app:local
@@ -79,6 +92,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      mailpit:
+        condition: service_started   # healthy değil: e-posta sunucusu olmadan da uygulama açılabilmeli
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trendyol?currentSchema=trendyol
@@ -89,6 +104,7 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:?RABBITMQ_USERNAME .env içinde tanımlı değil}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD .env içinde tanımlı değil}
+      MAIL_HOST: mailpit
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env içinde tanımlı değil}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-900000}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
