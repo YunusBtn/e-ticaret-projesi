@@ -14,10 +14,10 @@ import java.time.LocalDateTime;
 /**
  * NE İŞE YARAR? Outbox'ta uzun süredir gönderilemeyen mesaj var mı diye bakar, varsa ERROR log'u yazar.
  * <p>
- * HANGİ SORUN? RabbitMQ kapalıysa siparişler alınmaya devam eder, mesajlar outbox'ta birikir. Kimse fark etmezse
- * müşteriler saatlerce bildirim alamaz.
+ * HANGİ SORUN? RabbitMQ ya da Kafka kapalıysa siparişler alınmaya devam eder, mesajlar outbox'ta birikir. Kimse fark
+ * etmezse müşteriler saatlerce bildirim alamaz, raporlar eksik kalır.
  * <p>
- * BAĞLANTILARI: OutboxRelay gönderir; bu sınıf onun yetişip yetişmediğine bakar.
+ * BAĞLANTILARI: OutboxRelay ve KafkaOutboxRelay gönderir; bu sınıf onların yetişip yetişmediğine bakar.
  * DeadLetterCheckJob'ın gönderen taraftaki eşi.
  */
 @Component
@@ -40,10 +40,15 @@ public class OutboxCheckJob {
     @Scheduled(fixedDelayString = "${app.outbox.check-interval}")
     @SchedulerLock(name = "outbox-check", lockAtLeastFor = "${app.outbox.check-interval}")
     public void warnIfStuck() {
-        int bekleyen = outboxRepository.countUnpublishedBefore(LocalDateTime.now(clock).minus(stuckAfter));
+        LocalDateTime sinir = LocalDateTime.now(clock).minus(stuckAfter);
+        warnIfAny("RabbitMQ", outboxRepository.countUnpublishedBefore(sinir));
+        warnIfAny("Kafka", outboxRepository.countUnpublishedToKafkaBefore(sinir));
+    }
+
+    private void warnIfAny(String hedef, int bekleyen) {
         if (bekleyen > 0) {
-            log.error("Outbox'ta {} mesaj {} dakikadan uzun süredir gönderilemedi. RabbitMQ çalışıyor mu?",
-                    bekleyen, stuckAfter.toMinutes());
+            log.error("Outbox'ta {} mesaj {} dakikadan uzun süredir {} tarafına gönderilemedi. {} çalışıyor mu?",
+                    bekleyen, stuckAfter.toMinutes(), hedef, hedef);
         }
     }
 }

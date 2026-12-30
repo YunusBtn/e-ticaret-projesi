@@ -9,7 +9,8 @@ import org.springframework.test.context.ActiveProfiles;
 @Import({PostgreTestcontainersConfig.class,
         RedisTestcontainersConfig.class,
         RabbitTestcontainersConfig.class,
-        MailpitTestcontainersConfig.class})
+        MailpitTestcontainersConfig.class,
+        KafkaTestcontainersConfig.class})
 public abstract class AbstractIntegrationTest {
 
 }

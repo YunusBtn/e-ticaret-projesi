@@ -68,6 +68,41 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  # Olayları saklayan defter. Tek container hem mesajları tutar (broker) hem kendini yönetir (controller)
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: trendyol-kafka
+    hostname: kafka
+    environment:
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw   # Kafka'nın örnek dosyasındaki kimlik; veri bu kimlikle eşleşir, değiştirme
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # İki ayrı kapı: Kafka kendisine bağlanana "beni şu adreste bul" der ve bu adres herkes için aynı değildir.
+      #   HOST   -> IntelliJ'den çalışan uygulama: localhost:9092
+      #   DOCKER -> compose içindeki uygulama:     kafka:19092
+      KAFKA_LISTENERS: HOST://:9092,DOCKER://:19092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,DOCKER://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,DOCKER:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
+      # Tek broker olduğu için her verinin tek kopyası var. Canlıda en az 3 broker ve 3 kopya olur
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      # Kendiliğinden oluşan topic de KafkaConfig'tekiyle aynı sayıda parçaya sahip olsun (varsayılan 1)
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m   # varsayılanı 1 GB, bilgisayarını yormasın
+      TZ: Europe/Istanbul
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafkadata:/var/lib/kafka/data   # olaylar container silinse de kalır
+    restart: unless-stopped
+
   # Sahte e-posta kutusu: uygulamanın gönderdiği e-postaları gösterir, hiçbirini dışarı göndermez.
   # Sadece geliştirme içindir. Diske kaydetmiyoruz: container silinince e-postalar da gider, sorun değil
   mailpit:
@@ -92,6 +127,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      kafka:
+        condition: service_started   # healthy değil: Kafka olmadan da sipariş alınabilmeli, olaylar outbox'ta bekler
       mailpit:
         condition: service_started   # healthy değil: e-posta sunucusu olmadan da uygulama açılabilmeli
     environment:
@@ -104,6 +141,7 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:?RABBITMQ_USERNAME .env içinde tanımlı değil}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD .env içinde tanımlı değil}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
       MAIL_HOST: mailpit
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET .env içinde tanımlı değil}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-900000}
@@ -123,3 +161,4 @@ services:
 volumes:
   pgdata:
   rabbitmqdata:
+  kafkadata:

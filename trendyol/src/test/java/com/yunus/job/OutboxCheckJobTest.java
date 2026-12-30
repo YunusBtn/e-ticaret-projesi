@@ -30,12 +30,16 @@ class OutboxCheckJobTest {
         // Saat 10:00'da donduruldu → sınır 09:55 olmalı
         Clock saat = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"), ZoneOffset.UTC);
         OutboxCheckJob job = new OutboxCheckJob(outboxRepository, saat, Duration.ofMinutes(5));
-        when(outboxRepository.countUnpublishedBefore(LocalDateTime.of(2026, 12, 28, 9, 55))).thenReturn(0, 3);
+        LocalDateTime sinir = LocalDateTime.of(2026, 12, 28, 9, 55);
+        when(outboxRepository.countUnpublishedBefore(sinir)).thenReturn(0, 3);
+        when(outboxRepository.countUnpublishedToKafkaBefore(sinir)).thenReturn(0, 7);
 
         job.warnIfStuck();
         assertThat(log.getOut()).doesNotContain("Outbox'ta");
 
         job.warnIfStuck();
-        assertThat(log.getOut()).contains("Outbox'ta 3 mesaj 5 dakikadan uzun süredir gönderilemedi");
+        assertThat(log.getOut())
+                .contains("Outbox'ta 3 mesaj 5 dakikadan uzun süredir RabbitMQ tarafına gönderilemedi")
+                .contains("Outbox'ta 7 mesaj 5 dakikadan uzun süredir Kafka tarafına gönderilemedi");
     }
 }

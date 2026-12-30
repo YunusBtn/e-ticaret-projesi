@@ -37,11 +37,16 @@ class MesajTemizligiTest extends AbstractIntegrationTest {
     }
 
     private UUID outboxSatiri(LocalDateTime olusturuldu, LocalDateTime gonderildi) {
+        return outboxSatiri(olusturuldu, gonderildi, gonderildi);
+    }
+
+    private UUID outboxSatiri(LocalDateTime olusturuldu, LocalDateTime rabbitmq, LocalDateTime kafka) {
         UUID id = UUID.randomUUID();
         jdbcTemplate.update("""
-                insert into trendyol.outbox_events (event_id, event_type, payload, created_at, published_at)
-                values (?, 'order.paid', '{}'::jsonb, ?, ?)
-                """, id, olusturuldu, gonderildi);
+                insert into trendyol.outbox_events
+                    (event_id, event_type, payload, created_at, published_at, kafka_published_at)
+                values (?, 'order.paid', '{}'::jsonb, ?, ?, ?)
+                """, id, olusturuldu, rabbitmq, kafka);
         return id;
     }
 
@@ -59,13 +64,14 @@ class MesajTemizligiTest extends AbstractIntegrationTest {
         outboxSatiri(simdi.minusDays(9), simdi.minusDays(8));                                  // silinmeli
         UUID yeniGonderilmis = outboxSatiri(simdi.minusDays(20), simdi.minusDays(6));          // eski ama yeni gönderilmiş
         UUID gonderilmemis = outboxSatiri(simdi.minusDays(20), null);                          // RabbitMQ kapalı kalmış
+        UUID kafkayaGitmemis = outboxSatiri(simdi.minusDays(20), simdi.minusDays(19), null);   // Kafka kapalı kalmış
         islenmisMesaj(simdi.minusDays(31));                                                    // silinmeli
         UUID yeniIslenmis = islenmisMesaj(simdi.minusDays(29));
 
         job.deleteOldMessages();
 
         assertThat(jdbcTemplate.queryForList("select event_id from trendyol.outbox_events", UUID.class))
-                .containsExactlyInAnyOrder(yeniGonderilmis, gonderilmemis);
+                .containsExactlyInAnyOrder(yeniGonderilmis, gonderilmemis, kafkayaGitmemis);
         assertThat(jdbcTemplate.queryForList("select event_id from trendyol.processed_messages", UUID.class))
                 .containsExactly(yeniIslenmis);
     }
@@ -92,8 +98,10 @@ class MesajTemizligiTest extends AbstractIntegrationTest {
         outboxSatiri(simdi.minusMinutes(10), null);           // takılmış: sayılmalı
         outboxSatiri(simdi, null);                            // yeni yazıldı, birazdan gider
         outboxSatiri(simdi.minusMinutes(10), simdi);          // gönderilmiş
+        outboxSatiri(simdi.minusMinutes(10), simdi, null);    // sadece Kafka'ya gidememiş
 
         assertThat(outboxRepository.countUnpublishedBefore(simdi.minusMinutes(5))).isEqualTo(1);
+        assertThat(outboxRepository.countUnpublishedToKafkaBefore(simdi.minusMinutes(5))).isEqualTo(2);
     }
 
     private int outboxSayisi() {
