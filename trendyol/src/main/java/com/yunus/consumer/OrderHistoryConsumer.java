@@ -8,6 +8,19 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * NE İŞE YARAR? Kafka'daki sipariş olaylarını okuyup log'a yazar: Kafka'nın çalıştığını gözle görmek için küçük bir örnek.
+ * <p>
+ * HANGİ SORUN? Gerçek bir projede bunun yerinde rapor, stok ya da analiz servisi olurdu.
+ * <p>
+ * BAĞLANTILARI: KafkaOutboxRelay -> Kafka -> bu sınıf. NotificationConsumer ve EmailConsumer'dan farkı:
+ * okuduğu olay silinmez, başka bir grup aynı olayları baştan okuyabilir.
+ * <p>
+ * Sadece log yazdığı için aynı olay iki kez gelse ya da olaylar baştan okunsa zararı yok.
+ * Veritabanına yazsaydı processed_messages gerekirdi; e-posta gönderseydi baştan okumak müşterilere eskileri yeniden yollardı.
+ * <p>
+ * Hata alırsa burada yakalamıyoruz: catch edip log yazsaydık KafkaConfig'teki tekrar deneme ve DLT hiç çalışmazdı.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
