@@ -5,12 +5,14 @@
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-blue)
 ![Redis](https://img.shields.io/badge/Redis-8-red)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-4.4-ff6600)
+![Kafka](https://img.shields.io/badge/Kafka-4.4-black)
 
-Spring Boot ile geliştirilmiş, JWT ve Google ile giriş destekleyen e-ticaret REST API'si. Kullanıcı, ürün, sipariş, ödeme ve bildirim yönetimini kapsar; PostgreSQL ve Redis ile birlikte Docker Compose üzerinde çalışır.
+Spring Boot ile geliştirilmiş, JWT ve Google ile giriş destekleyen e-ticaret REST API'si. Kullanıcı, ürün, sipariş, ödeme ve bildirim yönetimini kapsar. Bildirim ve e-postalar RabbitMQ üzerinden gönderilir, sipariş olayları Kafka'da saklanır. Bütün sistem Docker Compose ile tek komutla ayağa kalkar.
 
-Projenin odağı yalnızca CRUD değil, gerçek sistemlerde karşılaşılan sorunlar: eşzamanlı siparişler, çift istek, çalınmış token, yavaş sorgu ve önbellek kesintisi.
+Projenin odağı yalnızca CRUD değil, gerçek sistemlerde karşılaşılan sorunlar: eşzamanlı siparişler, çift istek, çalınmış token, yavaş sorgu, önbellek kesintisi ve kaybolan mesaj.
 
-> **Durum:** Katmanlı monolith tamamlandı. Sırada RabbitMQ ve Kafka ile olay tabanlı iletişim var.
+> **Durum:** Katmanlı monolith ve olay tabanlı iletişim tamamlandı. Sırada mikroservislere geçiş var.
 >
 > Bu bir eğitim projesidir. Kodda geçen `trendyol` adı yalnızca proje klasörünün adıdır; Trendyol şirketiyle bir bağlantısı yoktur.
 
@@ -19,6 +21,7 @@ Projenin odağı yalnızca CRUD değil, gerçek sistemlerde karşılaşılan sor
 - [Öne çıkanlar](#öne-çıkanlar)
 - [Teknolojiler](#teknolojiler)
 - [Mimari](#mimari)
+- [Olay tabanlı iletişim](#olay-tabanlı-iletişim)
 - [Hızlı başlangıç](#hızlı-başlangıç)
 - [API](#api)
 - [Güvenlik](#güvenlik)
@@ -42,6 +45,13 @@ Projenin odağı yalnızca CRUD değil, gerçek sistemlerde karşılaşılan sor
 - Optimistic locking ile stok tutarlılığı, sabit kilit sırası ile deadlock önlemi
 - 30 dakika ödenmeyen sipariş otomatik iptal edilir, stok iade edilir
 
+**📨 Olay tabanlı iletişim**
+- Transactional outbox: sipariş ile mesajı aynı transaction'da kaydedilir, mesaj kaybolmaz
+- RabbitMQ ile bildirim ve e-posta; her işin kendi kuyruğu ve kendi dead letter kuyruğu
+- Kafka ile saklanan ve baştan okunabilen sipariş olayları
+- Tekrar gelen mesaja dayanıklı consumer'lar, artan aralıklarla yeniden deneme
+- RabbitMQ, Kafka ya da e-posta sunucusu kapalıyken de sipariş alınır
+
 **⚡ Performans**
 - Sorgulara göre tasarlanmış composite ve partial index'ler
 - N+1 önlemi; sipariş listesinin sorgu sayısı testle sabitlenmiştir
@@ -50,7 +60,7 @@ Projenin odağı yalnızca CRUD değil, gerçek sistemlerde karşılaşılan sor
 **🛠️ Altyapı**
 - Flyway ile sürümlenmiş şema
 - Çok aşamalı Dockerfile, root olmayan kullanıcı
-- GitHub Actions ile test ve image derleme, Testcontainers ile gerçek PostgreSQL ve Redis üzerinde testler
+- GitHub Actions ile test ve image derleme, Testcontainers ile gerçek PostgreSQL, Redis, RabbitMQ ve Kafka üzerinde testler
 
 ## Teknolojiler
 
@@ -59,10 +69,12 @@ Projenin odağı yalnızca CRUD değil, gerçek sistemlerde karşılaşılan sor
 | Dil / çatı | Java 21, Spring Boot 4.2 |
 | Veri | PostgreSQL 18, Spring Data JPA, Hibernate, Flyway |
 | Önbellek | Redis 8, Spring Cache |
+| Mesajlaşma | RabbitMQ 4.4, Apache Kafka 4.4, Spring AMQP, Spring for Apache Kafka |
+| E-posta | Spring Mail, Thymeleaf, Mailpit (geliştirme) |
 | Güvenlik | Spring Security, JWT, OAuth2 / OIDC (Google), BCrypt |
-| Test | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers |
+| Test | JUnit 6, Mockito, AssertJ, MockMvc, Awaitility, Testcontainers |
 | Altyapı | Docker, Docker Compose, GitHub Actions, GHCR |
-| Diğer | MapStruct, Bean Validation, springdoc (Swagger UI), Lombok |
+| Diğer | ShedLock, MapStruct, Bean Validation, springdoc (Swagger UI), Lombok |
 
 ## Mimari
 
@@ -75,11 +87,15 @@ flowchart TD
     D --> E[Repository]
     D --> F[(Redis)]
     E --> G[(PostgreSQL)]
+    G --> O[Outbox relay]
+    O --> R[RabbitMQ]
+    O --> K[Kafka]
+    R --> N[Bildirim ve e-posta]
 ```
 
 Her katmanın tek sorumluluğu vardır: Controller isteği karşılar, Service iş kurallarını ve transaction'ı yönetir, Repository veriye erişir. API'den entity dönmez, veri DTO'larla taşınır.
 
-**Temel ilke:** PostgreSQL doğruluğun kaynağıdır, Redis kaybolabilir bir yardımcıdır.
+**Temel ilke:** PostgreSQL doğruluğun kaynağıdır. Redis kaybolabilir bir yardımcıdır; mesajlar da önce PostgreSQL'e yazılır, sonra gönderilir.
 
 ### Veri modeli
 
@@ -107,6 +123,35 @@ stateDiagram-v2
     SHIPPED --> DELIVERED
 ```
 
+## Olay tabanlı iletişim
+
+Sipariş oluşturulduğunda, ödendiğinde, kargoya verildiğinde, teslim edildiğinde ve iptal edildiğinde bir olay üretilir.
+
+```mermaid
+flowchart LR
+    S[Sipariş işlemi] -->|aynı transaction| O[(outbox_events)]
+    O --> RR[OutboxRelay] --> X{{trendyol.orders}}
+    X --> Q1[trendyol.notifications] --> C1[Bildirim]
+    X --> Q2[trendyol.emails] --> C2[E-posta]
+    Q1 -. işlenemezse .-> D1[trendyol.notifications.dlq]
+    Q2 -. işlenemezse .-> D2[trendyol.emails.dlq]
+    O --> KR[KafkaOutboxRelay] --> T[[trendyol.order-events]] --> C3[Olay geçmişi]
+    T -. işlenemezse .-> D3[[trendyol.order-events-dlt]]
+```
+
+| Soru | Çözüm |
+|---|---|
+| Sipariş kaydedildi, mesaj gitmeden uygulama çöktü | Mesaj `outbox_events` tablosunda bekler, uygulama açılınca gönderilir |
+| Aynı mesaj iki kez geldi | `processed_messages` tablosu sayesinde ikinci kez işlenmez |
+| Consumer hata aldı | RabbitMQ'da 10 saniyeden başlayan aralıklarla 5, Kafka'da 1, 2 ve 4 saniye arayla 3 kez yeniden denenir |
+| Hiçbir denemede işlenemedi | Mesaj dead letter kuyruğuna veya topic'ine gider, `ERROR` log'u yazılır |
+| E-posta sunucusu kapalı | Bildirimler etkilenmez, e-postanın kendi kuyruğu vardır |
+| RabbitMQ kapalı | Sipariş alınır, mesajlar tabloda birikir. Kafka'ya gönderim etkilenmez |
+
+**Neden ikisi birden?** RabbitMQ iş dağıtır: bildirim yaz, e-posta gönder. Mesaj işlenince silinir. Kafka olayı saklar: sonradan eklenen bir servis geçmişi okuyabilir. Bu boyutta bir projede tek biri yeterli olurdu; ikisi, farklarını uygulamada göstermek için birlikte kullanılmıştır.
+
+**Bilinen sınır:** Teslimat *at-least-once* çalışır. E-posta gönderildikten sonra, işlem kaydedilmeden önce uygulama çökerse aynı e-posta ikinci kez gidebilir. Kaybolması yerine nadir tekrar tercih edilmiştir.
+
 ## Hızlı başlangıç
 
 **Gereksinim:** Docker ve Docker Compose
@@ -129,7 +174,11 @@ Sonra başlat:
 docker compose up --build
 ```
 
-Swagger arayüzü: http://localhost:8080/swagger-ui/index.html
+| Adres | Ne var? |
+|---|---|
+| http://localhost:8080/swagger-ui/index.html | Swagger arayüzü |
+| http://localhost:8025 | Mailpit: uygulamanın gönderdiği e-postalar. Hiçbiri dışarı gitmez |
+| http://localhost:15672 | RabbitMQ yönetim paneli. Giriş bilgileri `.env` dosyasındaki `RABBITMQ_...` değerleri |
 
 ### Ortam değişkenleri
 
@@ -154,6 +203,14 @@ Compose ile çalıştırırken zorunlu bir değer eksikse uygulama başlamaz.
 2. Cevaptaki `token` değerini sağ üstteki **Authorize** butonuna, başına `Bearer` yazmadan yapıştır.
 
 `dev` profilinde 50 kullanıcı, 40 ürün ve 200 siparişlik demo verisi ilk açılışta otomatik üretilir. Demo kullanıcılarının şifresi `Test1234!`. Demo verisi ve Swagger yalnızca bu profilde açıktır.
+
+### Olayları izlemek
+
+Bir sipariş verip iptal et. İptal e-postası Mailpit'e düşer, uygulama log'unda `Kafka'dan okundu` satırları görünür. Kafka'daki olayları doğrudan okumak için:
+
+```bash
+docker exec trendyol-kafka sh -c "cd /opt/kafka/bin && ./kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic trendyol.order-events --from-beginning --timeout-ms 5000"
+```
 
 ## API
 
@@ -254,6 +311,8 @@ Doğrulama hatalarında ayrıca alan bazlı `fieldErrors` bulunur.
 - **Şifreler:** BCrypt ile saklanır. Giriş hatası tek tiptir, kayıtlı kullanıcı adları keşfedilemez.
 - **Deneme sınırları:** Giriş denemeleri ve istek sayıları Redis'te tutulur, Lua betikleriyle atomik artırılır.
 - **Rol değişikliği anında geçerlidir:** Rol JWT'ye yazılmaz, her istekte veritabanından okunur.
+- **Şifre değiştirme:** Mevcut şifre sorulur ve bütün oturumlar kapatılır. Google ile açılmış, şifresi olmayan hesapta istek reddedilir; ele geçirilen bir oturum kalıcı erişime dönüşemez.
+- **Mesajlarda kişisel veri yok:** Olaylar yalnızca numara ve tutar taşır. E-posta adresi gönderim anında veritabanından okunur.
 - **Sırlar:** Koda değil ortam değişkenine yazılır.
 
 ## Tasarım kararları
@@ -269,22 +328,28 @@ Doğrulama hatalarında ayrıca alan bazlı `fieldErrors` bulunur.
 | Önbellek commit'ten sonra silinir | Geri alınan bir işlem önbelleği etkilemez |
 | Giriş kilidi ve rate limit fail-open | Redis kesintisi kullanıcıların girişini engellemez |
 | Her foreign key'e index eklenmez | Kullanan sorgusu olmayan index yalnızca yazmayı yavaşlatır |
+| Transactional outbox | Veritabanı ve mesaj sunucusu aynı transaction'a giremez; doğrudan gönderim mesaj kaybettirirdi |
+| Bildirim ve e-posta için ayrı kuyruk | Birindeki hata diğerini durdurmaz |
+| Kafka'da key sipariş numarası | Sıra yalnızca aynı partition içinde korunur |
+| RabbitMQ relay'i `SKIP LOCKED`, Kafka relay'i ShedLock kullanır | Birinde işi bölüşmek, diğerinde sırayı korumak önemli |
+| Kafka'da tekrar deneme kısa tutulur | Beklerken aynı partition'daki diğer olaylar da bekler |
 | Tek `BusinessException` ve `ErrorType` kataloğu | Hata türleri ve HTTP kodları tek yerden yönetilir |
 
 ## Testler ve CI
 
-Entegrasyon testleri gerçek PostgreSQL ve Redis container'ları açar, bu yüzden Docker'ın çalışıyor olması gerekir:
+Entegrasyon testleri gerçek PostgreSQL, Redis, RabbitMQ, Kafka ve Mailpit container'ları açar, bu yüzden Docker'ın çalışıyor olması gerekir:
 
 ```bash
 cd trendyol
 ./mvnw verify
 ```
 
-290'dan fazla test vardır. Öne çıkanlar:
+360'tan fazla test vardır. Öne çıkanlar:
 
 - **Eşzamanlılık:** ters sıralı siparişler, aynı anahtarla aynı anda gelen iki istek, aynı refresh token ile paralel yenileme
 - **Sorgu sayısı:** sipariş listesinin N+1 üretmediği sayılarak doğrulanır
 - **Dayanıklılık:** Redis kapalıyken uygulamanın davranışı
+- **Mesajlaşma:** çift gelen mesaj, kapalı e-posta sunucusu, bozuk mesajın dead letter'a gitmesi, Kafka'da olay sırası
 - **Zaman:** `Clock` ile beklemeden sipariş zaman aşımı
 - **HTTP ve yetki:** durum kodları, doğrulama ve rol kuralları
 
@@ -299,6 +364,8 @@ Geliştirme sırasında gerçekten yaşanan ve çözülen sorunlardan bazıları
 - **Sipariş sahibi istekten okunuyordu.** Giriş yapan herkes başkası adına sipariş verebilirdi. Kimlik artık token'dan alınıyor.
 - **Log'daki hata nedeni kayboluyordu.** Log mesajında `{}` yer tutucusu unutulmuştu. *Ders: log satırları da gözden geçirilmeli.*
 - **Unutulan anotasyon derleme hatası vermez.** `@Scheduled` olmadan iş hiç çalışmaz ama testler yeşil kalabilir. Artık gece çalışan temizlik işlerinin zamanlandığı da test ediliyor.
+- **Testler yerelde geçti, CI'da kırıldı.** Spring, test ortamını duraklatıp yeniden başlatınca kapalı olması gereken RabbitMQ dinleyicisi de açılıyor ve testin mesajını alıyordu. *Ders: testin arka planda neyi başlattığını bil.*
+- **`if (x != null)` bir güvenlik açığını gizledi.** Şifresi olmayan Google hesabında mevcut şifre kontrolü tamamen atlanıyordu. *Ders: "null ise ne oluyor?" sorusu da test edilmeli.*
 
 ## Proje yapısı
 
@@ -306,20 +373,24 @@ Geliştirme sırasında gerçekten yaşanan ve çözülen sorunlardan bazıları
 trendyol/
 ├── src/main/java/com/yunus
 │   ├── config/        Security, önbellek, zamanlama, filtreler
+│   ├── consumer/      RabbitMQ ve Kafka dinleyicileri
 │   ├── controller/    REST uç noktaları
 │   ├── dto/           İstek ve cevap nesneleri
 │   ├── entity/        JPA entity'leri
 │   ├── enums/         Sipariş durumları, roller
+│   ├── event/         Sipariş olayları
 │   ├── exception/     ErrorType, BusinessException, GlobalExceptionHandler
 │   ├── job/           Zamanlanmış işler
 │   ├── mapper/        MapStruct arayüzleri
 │   ├── model/         UserPrincipal
+│   ├── outbox/        Mesajları tablodan RabbitMQ ve Kafka'ya taşıyanlar
 │   ├── repository/    Spring Data JPA
 │   ├── service/       İş kuralları
 │   └── util/          Yardımcı sınıflar
 ├── src/main/resources
 │   ├── db/migration/  Flyway migration'ları
-│   └── redis/         Lua betikleri
+│   ├── redis/         Lua betikleri
+│   └── templates/     E-posta şablonları
 ├── docs/egitim/       Türkçe eğitim notları
 ├── compose.yaml
 └── Dockerfile
@@ -333,9 +404,10 @@ trendyol/
 - [x] Redis: önbellek, rate limiting
 - [x] Veritabanı performansı: index'ler, N+1, deadlock önlemi
 - [x] Zamanlanmış işler ve idempotency
-- [ ] RabbitMQ ve Kafka ile olay tabanlı iletişim, otomatik bildirimler, e-posta
-- [ ] Mikroservisler: API Gateway, Service Discovery, Config Server, Keycloak
+- [x] RabbitMQ ve Kafka ile olay tabanlı iletişim, bildirim ve e-posta
+- [ ] Mikroservisler: servis ayırma, API Gateway, Keycloak, Resilience4j
 - [ ] Gözlemlenebilirlik: Prometheus, Grafana, dağıtık izleme
+- [ ] Canlıya alma: AWS ve Kubernetes temelleri
 
 ## Lisans
 
@@ -343,4 +415,4 @@ MIT
 
 ---
 
-**Yunus Emre Bütün** · Yazılım Mühendisliği · [GitHub](https://github.com/YunusBtn) · [LinkedIn](https://www.linkedin.com/in/yunus-emre-butun/) .  · [YouTube](https://www.youtube.com/@YunusEmreBtn)
+**Yunus Emre Bütün** · Yazılım Mühendisliği · [GitHub](https://github.com/YunusBtn) · [LinkedIn](https://www.linkedin.com/in/yunus-emre-butun/) · [YouTube](https://www.youtube.com/@YunusEmreBtn)
