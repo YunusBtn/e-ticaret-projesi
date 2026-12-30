@@ -110,6 +110,12 @@
             <artifactId>spring-boot-starter-rabbitmq</artifactId>
         </dependency>
 
+        <!-- Faz 7: Kafka (KafkaTemplate, @KafkaListener). Sürüm Boot'tan -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+
         <!-- Faz 7: e-posta gönderme (JavaMailSender). Sürüm Boot'tan -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -217,6 +223,12 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-rabbitmq</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Faz 7: testlerde gerçek Kafka container'ı (KafkaContainer) -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-kafka</artifactId>
             <scope>test</scope>
         </dependency>
 
