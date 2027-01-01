@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -24,6 +25,16 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * NE İŞE YARAR? Uygulamanın herhangi bir yerinde fırlatılan hatayı yakalar, doğru HTTP koduyla ve hep aynı JSON
+ * biçiminde cevaba çevirir.
+ * <p>
+ * HANGİ SORUN? Bu sınıf olmasaydı her controller kendi try/catch'ini yazardı, hata cevapları birbirinden farklı olurdu.
+ * <p>
+ * BAĞLANTILARI: Servisler BusinessException fırlatır -> burası ErrorType'taki kodu ve mesajı döner.
+ * Güvenlik hataları controller'a hiç ulaşmaz; onları RestAuthenticationEntryPoint (401) ve RestAccessDeniedHandler (403)
+ * buraya yönlendirir.
+ */
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
@@ -34,6 +45,7 @@ public class GlobalExceptionHandler {
         return buildResponse(ex.getErrorType().getStatus(), ex.getMessage(), request);
     }
 
+    // Beklemediğimiz her şey buraya düşer. Ayrıntı sadece log'a yazılır: kullanıcıya göstermek iç yapıyı açığa çıkarırdı
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex, HttpServletRequest request) {
         log.error("Beklenmeyen hata oluştu: {}", request.getRequestURI(), ex);
@@ -115,8 +127,7 @@ public class GlobalExceptionHandler {
                 .path(request.getRequestURI())
                 .fieldErrors(fieldErrors)
                 .build();
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
-
+        return toJson(HttpStatus.BAD_REQUEST, error);
     }
 
 
@@ -128,8 +139,13 @@ public class GlobalExceptionHandler {
                 .message(message)
                 .path(request.getRequestURI())
                 .build();
-        return ResponseEntity.status(status).body(error);
+        return toJson(status, error);
     }
 
-
+    // contentType neden elle yazılıyor? Tarayıcı "bana HTML ver" der (Accept: text/html). Biz türü belirtmezsek Spring
+    // ErrorResponse'u HTML'e çevirmeye çalışır, yapamaz ve asıl hata (401, 404...) 500'e dönüşür.
+    // Belirtince pazarlık yapılmaz: hata cevabı kim isterse istesin JSON'dur
+    private static ResponseEntity<ErrorResponse> toJson(HttpStatus status, ErrorResponse error) {
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(error);
+    }
 }
