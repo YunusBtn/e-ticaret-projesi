@@ -23,3 +23,13 @@ updates:
       - dependency-name: eclipse-temurin
         update-types: [ "version-update:semver-major" ]
       - dependency-name: maven                         # derleme image'ını hiç güncelleme önerme (etiket Java sürümünü de içeriyor)
+
+  # compose.yaml'daki servisler: PostgreSQL, Redis, RabbitMQ, Kafka, Mailpit
+  - package-ecosystem: docker-compose
+    directory: /trendyol
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: postgres                      # ana sürüm geçişi veri taşıma ister, elle yapılır
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: trendyol-app                  # kendi image'ımız, internette yok
