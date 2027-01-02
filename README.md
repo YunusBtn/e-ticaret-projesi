@@ -216,29 +216,32 @@ docker exec trendyol-kafka sh -c "cd /opt/kafka/bin && ./kafka-console-consumer.
 
 Tüm endpoint'ler Swagger'da denenebilir. Başlıcaları:
 
+Adres kaydı, HTTP metodu eylemi söyler: `GET` okur, `POST` oluşturur, `PUT` günceller, `DELETE` siler.
+
 | Alan | Endpoint | Erişim |
 |---|---|---|
 | Kayıt, giriş | `POST /api/auth/register`, `/login` | Herkes |
 | Oturum yenileme, çıkış | `POST /api/auth/refresh`, `/logout` | Refresh token sahibi |
 | Google ile giriş | `GET /oauth2/authorization/google` | Herkes |
-| Ürün listeleme | `GET /api/products/getAll`, `/get/{id}` | Herkes |
-| Ürün yönetimi | `POST /api/products/create`, `PUT /update/{id}`, `DELETE /delete/{id}` | ADMIN |
-| Sipariş verme | `POST /api/orders/create` | Giriş yapmış |
+| Ürün listeleme | `GET /api/products`, `GET /api/products/{id}` | Herkes |
+| Ürün yönetimi | `POST /api/products`, `PUT` ve `DELETE /api/products/{id}` | ADMIN |
+| Sipariş verme | `POST /api/orders` | Giriş yapmış |
 | Siparişlerim | `GET /api/orders/my` | Giriş yapmış |
-| Sipariş detayı | `GET /api/orders/get/{id}` | Sahibi veya ADMIN |
+| Sipariş detayı | `GET /api/orders/{id}` | Sahibi veya ADMIN |
 | Sipariş iptali | `PATCH /api/orders/{id}/cancel` | Sahibi |
+| Bütün siparişler | `GET /api/orders` | ADMIN |
 | Sipariş durumu | `PATCH /api/orders/{id}/status` | ADMIN |
-| Ödeme | `POST /api/payments/create` | Sipariş sahibi |
+| Ödeme | `POST /api/payments` | Sipariş sahibi |
 | Bildirimlerim | `GET /api/notifications/my` | Giriş yapmış |
 | Şifre değiştirme | `PUT /api/users/me/password` | Giriş yapmış |
-| Kullanıcı yönetimi | `/api/users/...` | ADMIN |
+| Kullanıcı yönetimi | `GET` ve `POST /api/users`, `PUT` ve `DELETE /api/users/{id}` | ADMIN |
 
 > Ödeme sağlayıcısı simüle edilmiştir, gerçek para hareketi yoktur.
 
 ### Sipariş örneği
 
 ```http
-POST /api/orders/create
+POST /api/orders
 Authorization: Bearer <token>
 Idempotency-Key: 8e03978e-40d5-43e8-bc93-6894a57f9324
 Content-Type: application/json
@@ -261,7 +264,7 @@ Kullanıcı kimliği gövdede gönderilmez, token'dan alınır. `Idempotency-Key
 ### Sayfalama ve sıralama
 
 ```http
-GET /api/products/getAll?name=asus&page=0&size=5&sort=price,desc
+GET /api/products?name=asus&page=0&size=5&sort=price,desc
 ```
 
 ```json
@@ -288,7 +291,7 @@ Tüm hatalar aynı biçimde döner:
   "status": 409,
   "error": "Conflict",
   "message": "Kayıt başka bir işlem tarafından değiştirildi, lütfen tekrar deneyin",
-  "path": "/api/orders/create"
+  "path": "/api/orders"
 }
 ```
 

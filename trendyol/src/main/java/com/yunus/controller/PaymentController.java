@@ -11,6 +11,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * NE İŞE YARAR? Ödeme isteklerini karşılar, işi PaymentService'e verir.
+ * <p>
+ * HANGİ SORUN? Adresteki fiil (/create) kalktı: POST zaten "yeni kayıt" demek.
+ * <p>
+ * BAĞLANTILARI: JwtFilter kimliği kurar -> bu sınıf -> PaymentService.
+ */
 @RestController
 @RequestMapping("/api/payments")
 @RequiredArgsConstructor
@@ -18,7 +25,7 @@ public class PaymentController {
 
     private final PaymentService paymentService;
 
-    @PostMapping("/create")
+    @PostMapping
     public ResponseEntity<PaymentResponse> createPayment(
             @Valid @RequestBody PaymentRequest request,
             @AuthenticationPrincipal UserPrincipal principal

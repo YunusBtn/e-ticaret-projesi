@@ -19,6 +19,13 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 
+/**
+ * NE İŞE YARAR? Siparişle ilgili HTTP isteklerini karşılar, işi OrderService'e verir.
+ * <p>
+ * HANGİ SORUN? Adreslerdeki fiiller (/create, /get/5, /all) kalktı: adres kaydı, HTTP metodu eylemi söyler.
+ * <p>
+ * BAĞLANTILARI: JwtFilter kimliği kurar -> bu sınıf -> OrderService.
+ */
 @RestController
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor
@@ -26,7 +33,7 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    @PostMapping("/create")
+    @PostMapping
     public ResponseEntity<OrderResponse> createOrder(
             @Valid @RequestBody OrderRequest request,
             @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
@@ -38,6 +45,7 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    // Neden DELETE değil? Sipariş silinmiyor, durumu CANCELLED oluyor ve stok iade ediliyor
     @PatchMapping(path = "/{id}/cancel")
     public ResponseEntity<OrderResponse> cancelOrder(
             @PathVariable Long id,
@@ -46,13 +54,14 @@ public class OrderController {
         return ResponseEntity.ok(orderService.cancelOrder(id, principal));
     }
 
-    @GetMapping("/get/{id}")
+    @GetMapping("/{id}")
     public ResponseEntity<OrderResponse> getOrderById(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(orderService.getOrderById(id, principal));
     }
 
+    // "/my", "/{id}" ile karışmaz: Spring birebir yazılmış adresi değişkenli olandan önce seçer
     @GetMapping("/my")
     public ResponseEntity<PageResponse<OrderResponse>> getMyOrders(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -78,7 +87,7 @@ public class OrderController {
         return ResponseEntity.ok(orderService.updateOrderStatus(id, newStatus));
     }
 
-    @GetMapping("/all")
+    @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PageResponse<OrderResponse>> getAllOrders(
             @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {

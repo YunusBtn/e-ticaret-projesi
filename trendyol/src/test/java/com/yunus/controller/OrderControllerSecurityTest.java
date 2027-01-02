@@ -80,13 +80,13 @@ class OrderControllerSecurityTest {
 
     @ParameterizedTest(name = "anonim: {0} {1} → 401")
     @CsvSource({
-            "POST,   /api/orders/create",
+            "POST,   /api/orders",
             "PATCH,  /api/orders/10/cancel",
-            "GET,    /api/orders/get/10",
+            "GET,    /api/orders/10",
             "GET,    /api/orders/my",
             "GET,    /api/orders/user/5",
             "PATCH,  /api/orders/10/status?newStatus=SHIPPED",
-            "GET,    /api/orders/all"
+            "GET,    /api/orders"
     })
     void anonim_tumUclarda401(String metot, String adres) throws Exception {
         mockMvc.perform(request(HttpMethod.valueOf(metot), adres))
@@ -100,7 +100,7 @@ class OrderControllerSecurityTest {
     @CsvSource({
             "GET,    /api/orders/user/5",
             "PATCH,  /api/orders/10/status?newStatus=SHIPPED",
-            "GET,    /api/orders/all"
+            "GET,    /api/orders"
     })
     void user_adminUclarinda403(String metot, String adres) throws Exception {
         mockMvc.perform(request(HttpMethod.valueOf(metot), adres).with(user(kullanici)))
@@ -114,7 +114,7 @@ class OrderControllerSecurityTest {
     @CsvSource({
             "GET,    /api/orders/user/5",
             "PATCH,  /api/orders/10/status?newStatus=SHIPPED",
-            "GET,    /api/orders/all"
+            "GET,    /api/orders"
     })
     void admin_adminUclarinda200(String metot, String adres) throws Exception {
         mockMvc.perform(request(HttpMethod.valueOf(metot), adres).with(user(admin)))
@@ -131,12 +131,12 @@ class OrderControllerSecurityTest {
     }
 
     @Test
-    @DisplayName("GET /get/{id}: sipariş id'si yoldan, kullanıcı token'dan gelir; cevap JSON'a çevrilir")
+    @DisplayName("GET /{id}: sipariş id'si yoldan, kullanıcı token'dan gelir; cevap JSON'a çevrilir")
     void getOrder_servisTokenKullanicisiylaCagrilir() throws Exception {
         OrderResponse cevap = OrderResponse.builder().id(10L).status(OrderStatus.PENDING).build();
         when(orderService.getOrderById(eq(10L), any(UserPrincipal.class))).thenReturn(cevap);
 
-        mockMvc.perform(get("/api/orders/get/10").with(user(kullanici)))
+        mockMvc.perform(get("/api/orders/10").with(user(kullanici)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10))
                 .andExpect(jsonPath("$.status").value("PENDING"));
@@ -154,7 +154,7 @@ class OrderControllerSecurityTest {
     }
 
     @Test
-    @DisplayName("POST /create: geçerli gövde → 201, gövde nesneye çevrilir, servis token kullanıcısıyla çağrılır")
+    @DisplayName("POST /api/orders: geçerli gövde → 201, gövde nesneye çevrilir, servis token kullanıcısıyla çağrılır")
     void create_gecerliGovde_201() throws Exception {
         OrderResponse cevap = OrderResponse.builder().id(100L).status(OrderStatus.PENDING).build();
         when(orderService.createOrder(any(OrderRequest.class), any(UserPrincipal.class))).thenReturn(cevap);
@@ -162,7 +162,7 @@ class OrderControllerSecurityTest {
                 {"items": [{"productId": 1, "quantity": 2}]}
                 """;
 
-        mockMvc.perform(post("/api/orders/create")
+        mockMvc.perform(post("/api/orders")
                         .with(user(kullanici))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
@@ -199,7 +199,7 @@ class OrderControllerSecurityTest {
     @WithMockUser(roles = "ADMIN")
     @DisplayName("@WithMockUser ROL kontrolü için yeterli: admin ucu 200 (principal kullanılmıyor)")
     void withMockUser_rolKontrolu_calisir() throws Exception {
-        mockMvc.perform(get("/api/orders/all"))
+        mockMvc.perform(get("/api/orders"))
                 .andExpect(status().isOk());
     }
 

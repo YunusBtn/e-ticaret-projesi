@@ -89,7 +89,7 @@ class RateLimitFilterTest extends AbstractIntegrationTest {
     @DisplayName("/api/auth dışındaki adresler sınırlanmaz (filtre sadece /api/auth/* üzerinde)")
     void authDisiAdresler_sinirlanmaz() throws Exception {
         for (int i = 0; i < 5; i++) {                                         // limit 3, ama 5 istek atıyoruz
-            mockMvc.perform(get("/api/products/getAll").with(istek -> {
+            mockMvc.perform(get("/api/products").with(istek -> {
                         istek.setRemoteAddr(IP_A);
                         return istek;
                     }))

@@ -20,6 +20,13 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 
+/**
+ * NE İŞE YARAR? Kullanıcı hesabıyla ilgili HTTP isteklerini karşılar, işi UserService'e verir.
+ * <p>
+ * HANGİ SORUN? Adreslerdeki fiiller (/create, /get/all, /delete/5) kalktı: adres kaydı, HTTP metodu eylemi söyler.
+ * <p>
+ * BAĞLANTILARI: JwtFilter kimliği kurar -> bu sınıf -> UserService.
+ */
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
@@ -27,7 +34,7 @@ public class UserController {
 
     private final UserService userService;
 
-    @PostMapping("/create")
+    @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> createUser(
             @Valid @RequestBody UserCreateRequest request) {
@@ -35,7 +42,7 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping("/get/{id}")
+    @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -44,7 +51,7 @@ public class UserController {
     }
 
 
-    @PutMapping("/update/{id}")
+    @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> updateUser(
             @PathVariable Long id,
@@ -54,7 +61,7 @@ public class UserController {
     }
 
 
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteUser(
             @PathVariable Long id,
@@ -64,7 +71,8 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/get/all")
+    // DİKKAT: @PreAuthorize unutulursa hata çıkmaz, giriş yapan herkes bütün kullanıcıları listeler (ApiAdresleriTest yakalar)
+    @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PageResponse<UserResponse>> getAllUsers(
             @ParameterObject @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
