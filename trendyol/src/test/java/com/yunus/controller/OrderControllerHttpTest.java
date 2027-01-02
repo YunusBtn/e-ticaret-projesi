@@ -86,7 +86,7 @@ class OrderControllerHttpTest {
     }
 
     private ResultActions siparisGonder(String json) throws Exception {
-        return mockMvc.perform(post("/api/orders/create")
+        return mockMvc.perform(post("/api/orders")
                 .with(user(kullanici))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json));
@@ -153,7 +153,7 @@ class OrderControllerHttpTest {
     @Test
     @DisplayName("gövde JSON değil (text/plain) → 415 (HttpMediaTypeNotSupportedException)")
     void create_yanlisIcerikTipi_415() throws Exception {
-        mockMvc.perform(post("/api/orders/create")
+        mockMvc.perform(post("/api/orders")
                         .with(user(kullanici))
                         .contentType(MediaType.TEXT_PLAIN)
                         .content("abc"))
@@ -165,9 +165,9 @@ class OrderControllerHttpTest {
 
     @ParameterizedTest(name = "yanlış metot: {0} {1} → 405")
     @CsvSource({
-            "GET,    /api/orders/create",
+            "PUT,    /api/orders",
             "POST,   /api/orders/my",
-            "DELETE, /api/orders/get/10",
+            "DELETE, /api/orders/10",
             "PUT,    /api/orders/10/cancel"
     })
     void yanlisHttpMetodu_405(String metot, String adres) throws Exception {
@@ -179,9 +179,9 @@ class OrderControllerHttpTest {
     }
 
     @Test
-    @DisplayName("yoldaki id sayı değil (/get/abc) → 400, hangi parametre olduğu mesajda")
+    @DisplayName("yoldaki id sayı değil (/abc) → 400, hangi parametre olduğu mesajda")
     void yoldakiIdSayiDegil_400() throws Exception {
-        mockMvc.perform(get("/api/orders/get/abc").with(user(kullanici)))
+        mockMvc.perform(get("/api/orders/abc").with(user(kullanici)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Geçersiz parametre değeri : id"));
 
@@ -225,10 +225,10 @@ class OrderControllerHttpTest {
 
         int beklenenDurum = tip.getStatus().value();
 
-        mockMvc.perform(get("/api/orders/get/10").with(user(kullanici)))
+        mockMvc.perform(get("/api/orders/10").with(user(kullanici)))
                 .andExpect(status().is(beklenenDurum))
                 .andExpect(jsonPath("$.status").value(beklenenDurum))
-                .andExpect(jsonPath("$.path").value("/api/orders/get/10"));
+                .andExpect(jsonPath("$.path").value("/api/orders/10"));
     }
 
     @Test
@@ -249,7 +249,7 @@ class OrderControllerHttpTest {
         when(orderService.getOrderById(eq(10L), any(UserPrincipal.class)))
                 .thenThrow(new IllegalStateException("veritabanı bağlantı bilgisi: gizli"));
 
-        String govde = mockMvc.perform(get("/api/orders/get/10").with(user(kullanici)))
+        String govde = mockMvc.perform(get("/api/orders/10").with(user(kullanici)))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value(ErrorType.INTERNAL_ERROR.getMessage()))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -307,7 +307,7 @@ class OrderControllerHttpTest {
     }
 
     @Test
-    @DisplayName("GET /all: sayfa cevabı JSON'da content/totalElements/first/last alanlarıyla döner")
+    @DisplayName("GET /api/orders: sayfa cevabı JSON'da content/totalElements/first/last alanlarıyla döner")
     void all_sayfaCevabiSekli() throws Exception {
         OrderResponse siparis = OrderResponse.builder().id(10L).status(OrderStatus.PAID).build();
         PageResponse<OrderResponse> sayfa = PageResponse.<OrderResponse>builder()
@@ -317,7 +317,7 @@ class OrderControllerHttpTest {
                 .build();
         when(orderService.getAllOrders(any(Pageable.class))).thenReturn(sayfa);
 
-        mockMvc.perform(get("/api/orders/all").with(user(admin)))
+        mockMvc.perform(get("/api/orders").with(user(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(10))
                 .andExpect(jsonPath("$.content[0].status").value("PAID"))
@@ -340,7 +340,7 @@ class OrderControllerHttpTest {
     @Test
     @DisplayName("Idempotency-Key başlığı servise iletilir")
     void create_idempotencyKey_serviseIletilir() throws Exception {
-        mockMvc.perform(post("/api/orders/create")
+        mockMvc.perform(post("/api/orders")
                         .with(user(kullanici))
                         .header("Idempotency-Key", "anahtar-1")
                         .contentType(MediaType.APPLICATION_JSON)

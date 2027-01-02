@@ -42,8 +42,8 @@ class TarayiciHataCevabiTest extends AbstractIntegrationTest {
     @CsvSource({
             "/api/orders/my,           401",   // giriş yapılmamış
             "/olmayan-adres,           401",   // giriş yapmayana adresin var olmadığını da söylemiyoruz
-            "/api/products/get/999999, 404",   // herkese açık ama ürün yok
-            "/api/products/get/abc,    400"    // id sayı değil
+            "/api/products/999999,     404",   // herkese açık ama ürün yok
+            "/api/products/abc,        400"    // id sayı değil
     })
     void hataKoduKorunur(String adres, int beklenen) throws Exception {
         MockHttpServletResponse cevap = gonder(get(adres));

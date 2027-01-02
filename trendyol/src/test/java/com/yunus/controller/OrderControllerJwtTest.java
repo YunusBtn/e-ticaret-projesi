@@ -97,7 +97,7 @@ class OrderControllerJwtTest {
         String token = jwtService.generateToken(kullanici);
         when(customUserDetailsService.loadUserById(1L)).thenReturn(kullanici);        // DEĞİŞTİ: ada göre değil id'ye göre
 
-        mockMvc.perform(get("/api/orders/get/10").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mockMvc.perform(get("/api/orders/10").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk());
 
         verify(orderService).getOrderById(eq(10L), same(kullanici));
@@ -109,7 +109,7 @@ class OrderControllerJwtTest {
         String token = jwtService.generateToken(admin);
         when(customUserDetailsService.loadUserById(2L)).thenReturn(admin);            // DEĞİŞTİ
 
-        mockMvc.perform(get("/api/orders/all").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mockMvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk());
     }
 
@@ -119,7 +119,7 @@ class OrderControllerJwtTest {
         String token = jwtService.generateToken(kullanici);
         when(customUserDetailsService.loadUserById(1L)).thenReturn(kullanici);        // DEĞİŞTİ
 
-        mockMvc.perform(get("/api/orders/all").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mockMvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(orderService);
